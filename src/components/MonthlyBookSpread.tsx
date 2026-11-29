@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   ChevronRight, 
   ChevronLeft, 
@@ -28,6 +28,7 @@ interface MonthlyBookSpreadProps {
   dayLogs: Record<string, DayLog>;
   settings: AppSettings;
   onSelectDay: (dateStr: string) => void;
+  onHighlightDay?: (dateStr: string) => void;
   onUpdateMonthlyNote?: (yearMonth: string, note: string) => void;
   onOpenJokesDigest?: () => void;
   selectedDate: string;
@@ -56,8 +57,8 @@ export const MonthlyBookSpread: React.FC<MonthlyBookSpreadProps> = ({
   dayLogs,
   settings,
   onSelectDay,
+  onHighlightDay,
   onUpdateMonthlyNote,
-  onOpenJokesDigest,
   selectedDate,
 }) => {
   // Calendar view mode: Gregorian vs Hebrew Month
@@ -74,8 +75,21 @@ export const MonthlyBookSpread: React.FC<MonthlyBookSpreadProps> = ({
   const [currentHebrewMonth, setCurrentHebrewMonth] = useState<number>(initialHebrew.hebrewMonth);
 
   const todayKey = formatDateKey(new Date());
+  const todayCellRef = useRef<HTMLButtonElement | null>(null);
+  const [todayFocusFlash, setTodayFocusFlash] = useState(false);
   const yearMonthKey = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
   const monthlyNote = settings.monthlyNotes?.[yearMonthKey] || '';
+  const monthlyNoteRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const autoResizeMonthlyNote = (el: HTMLTextAreaElement | null) => {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(el.scrollHeight, 64)}px`;
+  };
+
+  useEffect(() => {
+    autoResizeMonthlyNote(monthlyNoteRef.current);
+  }, [monthlyNote, currentMonth, currentYear]);
 
   const prediction = settings.enableCycleTracker
     ? calculateCyclePrediction(cycleLogs, settings.averageCycleLength, settings.averagePeriodLength)
@@ -120,7 +134,12 @@ export const MonthlyBookSpread: React.FC<MonthlyBookSpreadProps> = ({
     const nowHeb = getHebrewMonthAndYear(now);
     setCurrentHebrewYear(nowHeb.hebrewYear);
     setCurrentHebrewMonth(nowHeb.hebrewMonth);
-    onSelectDay(formatDateKey(now));
+    onHighlightDay?.(formatDateKey(now));
+    setTodayFocusFlash(true);
+    setTimeout(() => {
+      todayCellRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+    setTimeout(() => setTodayFocusFlash(false), 1400);
   };
 
   // Generate Gregorian calendar cells
@@ -209,10 +228,6 @@ export const MonthlyBookSpread: React.FC<MonthlyBookSpreadProps> = ({
     ? `${rawHebrewCells[0].date.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })} - ${rawHebrewCells[rawHebrewCells.length - 1].date.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric' })}`
     : '';
 
-  // Month stats
-  const monthTasks = tasks.filter((t) => t.date.startsWith(yearMonthKey));
-  const completedMonthTasks = monthTasks.filter((t) => t.completed).length;
-
   return (
     <div className="relative">
       
@@ -300,17 +315,6 @@ export const MonthlyBookSpread: React.FC<MonthlyBookSpreadProps> = ({
             </button>
           </div>
 
-          {onOpenJokesDigest && (
-            <button
-              onClick={onOpenJokesDigest}
-              className="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/90 text-xs font-medium transition cursor-pointer flex items-center gap-1 shadow-2xs hover:scale-102"
-              title="View Daily Gems & Quotes"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              <span>Gems</span>
-            </button>
-          )}
-
           <button
             onClick={handleJumpToToday}
             className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-pink-400 via-rose-300 to-pink-400 text-white text-xs font-medium transition cursor-pointer flex items-center gap-1.5 shadow-xs hover:scale-102"
@@ -320,22 +324,28 @@ export const MonthlyBookSpread: React.FC<MonthlyBookSpreadProps> = ({
           </button>
 
           <div className="hidden lg:flex items-center gap-3 text-[11px] text-pink-900/80 border-l border-pink-200 pl-3">
-            <span className="flex items-center gap-1 font-medium text-rose-950">
-              <span className="text-xs">⭐</span>
-              {calendarViewMode === 'hebrew' ? 'אירועים' : 'Events'}
+            <span className="flex items-center gap-1.5 font-medium text-rose-950">
+              <span className="w-2.5 h-2.5 rounded-xs bg-[#fff3f6] border-l-2 border-l-pink-400 border border-pink-200 inline-block" />
+              <span>{calendarViewMode === 'hebrew' ? 'אירועים' : 'Events'}</span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-pink-400 inline-block" />
+              <span>{calendarViewMode === 'hebrew' ? 'משימות' : 'Tasks'}</span>
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-pink-400" />
-              {calendarViewMode === 'hebrew' ? 'משימות' : 'Tasks'}
+              <span className="text-xs leading-none">💖</span>
+              <span>{calendarViewMode === 'hebrew' ? 'מצב רוח' : 'Mood'}</span>
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-amber-400" />
-              {calendarViewMode === 'hebrew' ? 'פתקים' : 'Notes'}
+              <span className="text-xs leading-none">🦉</span>
+              <span>Duolingo</span>
             </span>
-            <span className="flex items-center gap-1">
-              <span className="text-xs">🌸</span>
-              <span>{calendarViewMode === 'hebrew' ? 'אישי' : 'Personal'}</span>
-            </span>
+            {settings.enableCycleTracker && (
+              <span className="flex items-center gap-1">
+                <span className="text-xs leading-none">🌸</span>
+                <span>{calendarViewMode === 'hebrew' ? 'אישי' : 'Personal'}</span>
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -389,11 +399,12 @@ export const MonthlyBookSpread: React.FC<MonthlyBookSpreadProps> = ({
           return (
             <button
               key={cell.key}
+              ref={isToday ? todayCellRef : undefined}
               type="button"
               onClick={() => onSelectDay(cell.key)}
               className={`group relative h-[120px] sm:h-[135px] p-1.5 sm:p-2 rounded-2xl text-left transition-all duration-200 flex flex-col justify-between border cursor-pointer overflow-hidden ${
                 isToday
-                  ? 'bg-gradient-to-br from-pink-100 to-rose-100/90 border-pink-400 ring-2 ring-pink-300 shadow-md shadow-pink-200/50 scale-[1.01]'
+                  ? `bg-gradient-to-br from-pink-100 to-rose-100/90 border-pink-400 ring-2 shadow-md shadow-pink-200/50 scale-[1.01] ${todayFocusFlash ? 'ring-4 ring-pink-500 scale-[1.03]' : 'ring-pink-300'}`
                   : isSelected
                   ? 'bg-pink-50 border-pink-300 ring-1 ring-pink-200 shadow-2xs'
                   : cell.isCurrentMonth
@@ -467,7 +478,7 @@ export const MonthlyBookSpread: React.FC<MonthlyBookSpreadProps> = ({
                             <span className="text-[9.5px] shrink-0 select-none leading-none">
                               {parsed.icon}
                             </span>
-                            <span className="break-words leading-tight flex-1 line-clamp-1 text-stone-700 font-medium">
+                            <span dir="auto" className="break-words leading-tight flex-1 line-clamp-1 text-stone-700 font-medium text-start">
                               {parsed.title}
                             </span>
                           </div>
@@ -483,7 +494,7 @@ export const MonthlyBookSpread: React.FC<MonthlyBookSpreadProps> = ({
                           <span className="text-[10px] shrink-0 mt-0.5 select-none leading-none">
                             {parsed.icon}
                           </span>
-                          <span className="break-words leading-tight flex-1 line-clamp-2">
+                          <span dir="auto" className="break-words leading-tight flex-1 line-clamp-2 text-start">
                             {parsed.title}
                           </span>
                         </div>
@@ -501,7 +512,7 @@ export const MonthlyBookSpread: React.FC<MonthlyBookSpreadProps> = ({
                 {hasIdeas && (
                   <div className="flex items-center gap-1 text-[9px] text-amber-800 font-medium px-1 truncate">
                     <Lightbulb className="w-2.5 h-2.5 text-amber-500 shrink-0" />
-                    <span className="truncate hidden sm:inline">
+                    <span dir="auto" className="truncate hidden sm:inline text-start">
                       {dayIdeas[0].title}
                     </span>
                   </div>
@@ -604,43 +615,25 @@ export const MonthlyBookSpread: React.FC<MonthlyBookSpreadProps> = ({
       </div>
 
       {/* Bottom Sticky Note for the Month: Monthly Goals & Notes */}
-      <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-pink-50/80 via-rose-50/60 to-pink-50/80 border border-pink-200/90 shadow-2xs flex flex-col md:flex-row items-stretch justify-between gap-4">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1.5">
-            <StickyNote className="w-4 h-4 text-pink-600" />
-            <h4 className="font-medium text-xs text-pink-950">
-              Monthly Goals & Notes ({ENGLISH_MONTHS[currentMonth]}):
-            </h4>
-          </div>
-          <textarea
-            rows={2}
-            value={monthlyNote}
-            onChange={(e) =>
-              onUpdateMonthlyNote && onUpdateMonthlyNote(yearMonthKey, e.target.value)
-            }
-            placeholder="Write your monthly focus, goals, intentions or notes here..."
-            className="w-full p-2.5 text-xs bg-white border border-pink-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-pink-400 text-pink-950 resize-none shadow-2xs"
-          />
+      <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-pink-50/80 via-rose-50/60 to-pink-50/80 border border-pink-200/90 shadow-2xs">
+        <div className="flex items-center gap-2 mb-1.5">
+          <StickyNote className="w-4 h-4 text-pink-600" />
+          <h4 className="font-medium text-xs text-pink-950">
+            Monthly Goals & Notes ({ENGLISH_MONTHS[currentMonth]}):
+          </h4>
         </div>
-
-        {/* Month Summary Card */}
-        <div className="p-3 bg-white/95 rounded-xl border border-pink-200/80 flex flex-col justify-center text-xs text-pink-950/80 min-w-52 space-y-1.5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span>Tasks Completed:</span>
-            <span className="font-bold text-pink-950">
-              {completedMonthTasks} / {monthTasks.length}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span>Progress:</span>
-            <span className="font-bold text-pink-700">
-              {monthTasks.length > 0
-                ? Math.round((completedMonthTasks / monthTasks.length) * 100)
-                : 0}
-              %
-            </span>
-          </div>
-        </div>
+        <textarea
+          ref={monthlyNoteRef}
+          rows={2}
+          dir="auto"
+          value={monthlyNote}
+          onChange={(e) => {
+            onUpdateMonthlyNote && onUpdateMonthlyNote(yearMonthKey, e.target.value);
+            autoResizeMonthlyNote(e.target);
+          }}
+          placeholder="Write your monthly focus, goals, intentions or notes here..."
+          className="w-full p-2.5 text-xs bg-white border border-pink-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-pink-400 text-pink-950 resize-none overflow-hidden min-h-[64px] leading-relaxed shadow-2xs transition-[height] duration-150 text-start"
+        />
       </div>
     </div>
   );

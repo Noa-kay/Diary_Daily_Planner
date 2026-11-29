@@ -708,7 +708,7 @@ export const CycleTracker: React.FC<CycleTrackerProps> = ({
               <span>Mood Tracker</span>
             </h3>
             {selectedMoods.length > 0 && (
-              <span className="text-[10px] text-pink-500 font-script">{selectedMoods.length} selected</span>
+              <span className="text-[10.5px] text-pink-600 font-medium tabular-nums">{selectedMoods.length} selected</span>
             )}
           </div>
 
@@ -742,7 +742,7 @@ export const CycleTracker: React.FC<CycleTrackerProps> = ({
               <Zap className="w-3.5 h-3.5 text-amber-500" />
               <span>Vitality & Energy</span>
             </h3>
-            <span className="text-[10px] text-amber-700 font-mono font-bold">
+            <span className="text-[10.5px] text-pink-600 font-medium tabular-nums">
               {energyLevel === 'vibrant' ? '⚡ 100%' : energyLevel === 'balanced' ? '🌿 75%' : energyLevel === 'low' ? '🪫 35%' : energyLevel === 'recharging' ? '🔋 Rest' : 'Tap to log'}
             </span>
           </div>
@@ -787,7 +787,7 @@ export const CycleTracker: React.FC<CycleTrackerProps> = ({
               <Coffee className="w-3.5 h-3.5 text-pink-500" />
               <span>Herbal Warmth & Teas</span>
             </h3>
-            <span className="text-[10px] font-bold text-pink-700 font-mono">{hydrationCups} cups</span>
+            <span className="text-[10.5px] font-medium text-pink-600 tabular-nums">{hydrationCups} cups</span>
           </div>
 
           <div className="space-y-1.5">
@@ -796,7 +796,7 @@ export const CycleTracker: React.FC<CycleTrackerProps> = ({
                 <span className="text-lg select-none">🫖</span>
                 <div>
                   <div className="text-[11px] font-semibold text-pink-950">Chamomile & Warm Teas</div>
-                  <div className="text-[9.5px] text-pink-600 font-script">Soothing belly & body warmth</div>
+                  <div className="text-[10px] text-pink-600/80">Soothing belly &amp; body warmth</div>
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
@@ -858,7 +858,7 @@ export const CycleTracker: React.FC<CycleTrackerProps> = ({
         <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 bg-white/90 px-3 py-1.5 rounded-xl border border-pink-200 shadow-2xs text-xs">
           <div className="text-right">
             <div className="text-[10px] text-stone-500 leading-none">Next Cycle Start:</div>
-            <div className="font-bold text-rose-600 mt-0.5 font-mono">
+            <div className="font-bold text-rose-600 mt-0.5 tabular-nums">
               {prediction.nextPeriodStart || 'Tracking...'}
             </div>
           </div>

@@ -80,13 +80,18 @@ export const JokesDigest: React.FC<JokesDigestProps> = ({
   // Edit item state
   const [editingItem, setEditingItem] = useState<EnrichedWitItem | null>(null);
   const [editText, setEditText] = useState('');
-  const [editPunchline, setEditPunchline] = useState('');
   const [editType, setEditType] = useState<'joke' | 'idiom' | 'quote' | 'witticism'>('idiom');
 
   const handleStartEdit = (item: EnrichedWitItem) => {
     setEditingItem(item);
-    setEditText(item.text);
-    setEditPunchline(item.meaningOrPunchline || '');
+    if (item.meaningOrPunchline) {
+      const combined = item.text.includes(item.meaningOrPunchline)
+        ? item.text
+        : `${item.text} - ${item.meaningOrPunchline}`;
+      setEditText(combined);
+    } else {
+      setEditText(item.text);
+    }
     setEditType(item.type);
   };
 
@@ -96,7 +101,7 @@ export const JokesDigest: React.FC<JokesDigestProps> = ({
     if (onUpdateWitItem) {
       onUpdateWitItem(editingItem.dateKey, editingItem.id, {
         text: editText.trim(),
-        meaningOrPunchline: editPunchline.trim() || undefined,
+        meaningOrPunchline: undefined,
         type: editType,
       });
     }
@@ -246,7 +251,7 @@ export const JokesDigest: React.FC<JokesDigestProps> = ({
           ✦ THE GEMS & WISDOM TREASURY ✦
         </p>
         <h1 className="text-3xl sm:text-4xl font-serif font-bold text-pink-950 tracking-tight my-1">
-          DAILY GEMS <span className="font-script text-pink-500 italic font-normal text-4xl sm:text-5xl">& Wisdom 💎</span>
+          DAILY GEMS <span className="font-script text-pink-500 italic font-normal text-4xl sm:text-5xl">& Wisdom</span>
         </h1>
         <p className="text-xs text-pink-700/80 max-w-lg mx-auto mb-4 leading-relaxed">
           Treasury of all the gems, funny jokes, catchy idioms, and witty quotes you recorded throughout the Hebrew months and years!
@@ -436,13 +441,14 @@ export const JokesDigest: React.FC<JokesDigestProps> = ({
         {/* Search & Type Filter Row */}
         <div className="flex flex-col sm:flex-row items-center gap-2 pt-1 border-t border-pink-100">
           <div className="relative flex-1 w-full">
-            <Search className="w-3.5 h-3.5 text-pink-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-pink-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
+              dir="auto"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search jokes, punchlines, idioms, keywords..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white rounded-xl border border-pink-200 focus:outline-none focus:ring-1 focus:ring-pink-300 text-pink-950 placeholder:text-pink-300"
+              className="w-full px-8 py-1.5 text-xs bg-white rounded-xl border border-pink-200 focus:outline-none focus:ring-1 focus:ring-pink-300 text-pink-950 placeholder:text-pink-300 text-start"
             />
           </div>
 
@@ -705,30 +711,20 @@ export const JokesDigest: React.FC<JokesDigestProps> = ({
 
               <div>
                 <label className="block text-[11px] font-semibold text-stone-700 mb-1">
-                  Text / Phrasing (טקסט / תוכן):
+                  Text / Phrasing:
                 </label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   dir="auto"
                   value={editText}
-                  onChange={(e) => setEditText(e.target.value)}
-                  className="w-full p-2.5 text-xs bg-pink-50/20 rounded-xl border border-pink-200 focus:bg-white focus:outline-none focus:ring-1 focus:ring-pink-400 text-stone-900 text-start"
+                  onChange={(e) => {
+                    setEditText(e.target.value);
+                    e.target.style.height = 'auto';
+                    e.target.style.height = `${Math.min(e.target.scrollHeight, 180)}px`;
+                  }}
+                  className="w-full p-2.5 text-xs bg-pink-50/20 rounded-xl border border-pink-200 focus:bg-white focus:outline-none focus:ring-1 focus:ring-pink-400 text-stone-900 text-start resize-none min-h-[60px] leading-relaxed"
                   placeholder="The phrase, joke, or idiom..."
                   required
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-stone-700 mb-1">
-                  Meaning / Punchline (פירוש / הסבר / שורת מחץ):
-                </label>
-                <input
-                  type="text"
-                  dir="auto"
-                  value={editPunchline}
-                  onChange={(e) => setEditPunchline(e.target.value)}
-                  className="w-full p-2 text-xs bg-pink-50/20 rounded-xl border border-pink-200 focus:bg-white focus:outline-none focus:ring-1 focus:ring-pink-400 text-stone-900 text-start"
-                  placeholder="Meaning or punchline (optional)..."
                 />
               </div>
 

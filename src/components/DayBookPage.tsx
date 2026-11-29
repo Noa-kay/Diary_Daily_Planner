@@ -226,6 +226,14 @@ export function parseTimeToMinutes(timeStr: string): number {
   return 9999;
 }
 
+function isRtlContent(text: string): boolean {
+  const rtlMatch = text.match(/[\u0590-\u05FF\u0600-\u06FF]/);
+  const ltrMatch = text.match(/[A-Za-z]/);
+  if (!rtlMatch) return false;
+  if (!ltrMatch) return true;
+  return (rtlMatch.index ?? 0) < (ltrMatch.index ?? 0);
+}
+
 export const DayBookPage: React.FC<DayBookPageProps> = ({
   selectedDate,
   onSelectDate,
@@ -804,11 +812,22 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
   const [isJournalNoteMenuOpen, setIsJournalNoteMenuOpen] = useState(false);
   const [isOverlayRevealed, setIsOverlayRevealed] = useState(false);
   const [isChangingOverlayStatus, setIsChangingOverlayStatus] = useState(false);
+  const notesTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const autoResizeNotesTextarea = (el: HTMLTextAreaElement | null) => {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(el.scrollHeight, 84)}px`;
+  };
 
   useEffect(() => {
     setIsOverlayRevealed(false);
     setIsChangingOverlayStatus(false);
   }, [selectedDate]);
+
+  useEffect(() => {
+    autoResizeNotesTextarea(notesTextareaRef.current);
+  }, [selectedDate, dailyThoughts, isOverlayRevealed]);
 
   const currentMood = dayLog?.mood;
   const currentMoods: MoodType[] = dayLog?.moods || (dayLog?.mood ? [dayLog.mood] : []);
@@ -1213,20 +1232,6 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setIsJournalNoteMenuOpen((prev) => !prev)}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer border shadow-2xs ${
-                journalEntryNote || isJournalNoteMenuOpen
-                  ? 'bg-pink-100 border-pink-300 text-pink-950 font-semibold'
-                  : 'bg-white hover:bg-pink-50 text-pink-900 border-pink-200'
-              }`}
-              title="Mark why today's Daily Planner page is brief or skipped"
-            >
-              <span>📝</span>
-              <span>{journalEntryNote ? 'Edit Day Status' : 'Brief / Skip Day?'}</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => {
                 const nextD = parseDateKey(selectedDate);
                 nextD.setDate(nextD.getDate() + 1);
@@ -1282,21 +1287,46 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
           Plan your day. Stay focused. Achieve your goals. ♡
         </p>
 
-        {/* Date Row: English date & Hebrew date box (like Image 2: DATE: ___ ) */}
-        <div className="inline-flex flex-wrap items-center justify-center gap-3 px-4 py-1.5 rounded-2xl bg-pink-50/70 border border-pink-200/90 text-xs">
-          <div className="flex items-center gap-1.5 font-medium text-pink-950">
-            <span className="text-pink-500 font-bold uppercase text-[10px] tracking-wider">Date:</span>
-            <span>{formattedEnglishDate}</span>
+        {/* Date Row: Centered English & Hebrew Date + Right-aligned Quick Status Button */}
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-2 mt-1">
+          <div className="hidden md:block" />
+
+          <div className="inline-flex flex-wrap items-center justify-center gap-3 px-4 py-1.5 rounded-2xl bg-pink-50/70 border border-pink-200/90 text-xs mx-auto">
+            <div className="flex items-center gap-1.5 font-medium text-pink-950">
+              <span className="text-pink-500 font-bold uppercase text-[10px] tracking-wider">Date:</span>
+              <span>{formattedEnglishDate}</span>
+            </div>
+            <span className="text-pink-300">•</span>
+            {/* Hebrew date strictly kept in Hebrew */}
+            <div className="text-pink-800 font-medium" dir="rtl">
+              {hebrewInfo.fullHebrewDateStr}
+              {hebrewInfo.holidayName && (
+                <span className="mr-1.5 px-2 py-0.2 bg-amber-100 text-amber-900 rounded-full border border-amber-200/60 text-[10px]">
+                  {hebrewInfo.holidayName}
+                </span>
+              )}
+            </div>
           </div>
-          <span className="text-pink-300">•</span>
-          {/* Hebrew date strictly kept in Hebrew */}
-          <div className="text-pink-800 font-medium" dir="rtl">
-            {hebrewInfo.fullHebrewDateStr}
-            {hebrewInfo.holidayName && (
-              <span className="mr-1.5 px-2 py-0.2 bg-amber-100 text-amber-900 rounded-full border border-amber-200/60 text-[10px]">
-                {hebrewInfo.holidayName}
+
+          <div className="flex justify-center md:justify-end">
+            <button
+              type="button"
+              onClick={() => setIsJournalNoteMenuOpen((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-medium transition cursor-pointer border whitespace-nowrap ${
+                journalEntryNote || isJournalNoteMenuOpen
+                  ? 'bg-pink-100/90 border-pink-300 text-pink-950 font-semibold shadow-2xs'
+                  : 'bg-white/90 hover:bg-pink-50 border-pink-200/90 text-pink-800 shadow-2xs'
+              }`}
+              title="Mark why today's Daily Planner page is brief or skipped"
+            >
+              <span>📝</span>
+              <span>
+                {journalEntryNote
+                  ? 'Day Status Active'
+                  : 'Brief / Skip Day?'}
               </span>
-            )}
+              <ChevronsUpDown className="w-3 h-3 text-pink-400" />
+            </button>
           </div>
         </div>
 
@@ -1768,6 +1798,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
 
                     <input
                       type="text"
+                      dir="auto"
                       autoFocus
                       value={editingEventText}
                       onChange={(e) => setEditingEventText(e.target.value)}
@@ -1779,7 +1810,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                           handleCancelEditEvent();
                         }
                       }}
-                      className="px-2.5 py-1 text-xs text-pink-950 bg-pink-50/40 rounded-lg focus:outline-none min-w-[140px] sm:min-w-[175px]"
+                      className="px-2.5 py-1 text-xs text-pink-950 bg-pink-50/40 rounded-lg focus:outline-none min-w-[140px] sm:min-w-[175px] text-start"
                       placeholder="Event title..."
                     />
 
@@ -1887,8 +1918,9 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
 
                   {/* Event Title */}
                   <span
+                    dir="auto"
                     onClick={() => handleStartEditEvent(idx, item)}
-                    className="font-medium text-pink-950 cursor-pointer hover:text-pink-600 transition"
+                    className="font-medium text-pink-950 cursor-pointer hover:text-pink-600 transition text-start"
                     title="Click to edit text"
                   >
                     {parsed.title}
@@ -2402,10 +2434,11 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
           <div className="relative flex-1">
             <input
               type="text"
+              dir="auto"
               value={newEventText}
               onChange={(e) => setNewEventText(e.target.value)}
               placeholder="Event, workout, trip or appointment title..."
-              className="w-full px-3.5 py-2 text-xs bg-white rounded-xl border border-pink-200 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-200/50 text-pink-950 placeholder:text-pink-300 shadow-2xs transition"
+              className="w-full px-3.5 py-2 text-xs bg-white rounded-xl border border-pink-200 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-200/50 text-pink-950 placeholder:text-pink-300 shadow-2xs transition text-start"
             />
           </div>
 
@@ -2877,7 +2910,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
         </div>
       )}
 
-      {/* 3-COLUMN PLANNER SPREAD (Exact layout matching Image 2 & 3) */}
+      {/* 3-COLUMN PLANNER SPREAD (Balanced natural card heights, no stretched boxes) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-start">
         
         {/* ========================================================
@@ -2885,7 +2918,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
             1. TOP 3 PRIORITIES
             2. TO-DO LIST (Heart checkboxes ♡)
             3. MOOD TODAY (Faces with ribbon 🎀)
-            4. TODAY I'M GRATEFUL FOR (Heart bullets & tulips 🌷)
+            4. TODAY I'M GRATEFUL FOR (Natural compact height)
            ======================================================== */}
         <div className="md:col-span-4 space-y-3.5">
           
@@ -2907,6 +2940,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                   </span>
                   <input
                     type="text"
+                    dir="auto"
                     value={priorities[idx] || ''}
                     onChange={(e) => handlePriorityChange(idx, e.target.value)}
                     placeholder={
@@ -2916,7 +2950,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                         ? '2nd main goal...'
                         : '3rd main goal...'
                     }
-                    className="flex-1 px-2.5 py-1 text-xs bg-pink-50/20 hover:bg-pink-50/40 border-b border-pink-200 focus:border-pink-500 focus:outline-none text-pink-950 placeholder:text-pink-300 transition"
+                    className="flex-1 px-2.5 py-1 text-xs bg-pink-50/20 hover:bg-pink-50/40 border-b border-pink-200 focus:border-pink-500 focus:outline-none text-pink-950 placeholder:text-pink-300 transition text-start"
                   />
                 </div>
               ))}
@@ -2961,11 +2995,12 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
               <form onSubmit={handleCreateTask} className="mb-2 p-2 rounded-xl bg-pink-50/60 border border-pink-200 space-y-1.5">
                 <input
                   type="text"
+                  dir="auto"
                   autoFocus
                   value={newTaskTitle}
                   onChange={(e) => setNewTaskTitle(e.target.value)}
                   placeholder="Task title..."
-                  className="w-full px-2 py-1 text-xs bg-white rounded-lg border border-pink-200 focus:outline-none focus:ring-1 focus:ring-pink-300 text-pink-950"
+                  className="w-full px-2 py-1 text-xs bg-white rounded-lg border border-pink-200 focus:outline-none focus:ring-1 focus:ring-pink-300 text-pink-950 text-start"
                 />
                 <div className="flex justify-end gap-1.5 text-xs">
                   <button
@@ -3006,7 +3041,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                       >
                         {t.completed ? '♥' : '♡'}
                       </button>
-                      <span className={`truncate text-pink-950 ${t.completed ? 'line-through text-pink-400' : ''}`}>
+                      <span dir="auto" className={`truncate text-pink-950 text-start flex-1 ${t.completed ? 'line-through text-pink-400' : ''}`}>
                         {t.title}
                       </span>
                     </div>
@@ -3133,6 +3168,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                 <div className="flex items-center gap-1.5">
                   <input
                     type="text"
+                    dir="auto"
                     value={customMoodEmojiInput}
                     onChange={(e) => setCustomMoodEmojiInput(e.target.value)}
                     placeholder="Emoji 😊"
@@ -3142,6 +3178,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                   />
                   <input
                     type="text"
+                    dir="auto"
                     value={customMoodLabelInput}
                     onChange={(e) => setCustomMoodLabelInput(e.target.value)}
                     onKeyDown={(e) => {
@@ -3151,7 +3188,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                       }
                     }}
                     placeholder="Label (saves to mood bank)"
-                    className="flex-1 min-w-0 px-2 py-1 text-xs bg-white rounded-lg border border-pink-200 focus:outline-none focus:border-pink-400 text-pink-950"
+                    className="flex-1 min-w-0 px-2 py-1 text-xs bg-white rounded-lg border border-pink-200 focus:outline-none focus:border-pink-400 text-pink-950 text-start"
                   />
                   <button
                     type="button"
@@ -3189,7 +3226,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
             )}
           </div>
 
-          {/* 4. TODAY I'M GRATEFUL FOR (Image 2 style with heart bullets ♡ and flower) */}
+          {/* 4. TODAY I'M GRATEFUL FOR (Natural compact height) */}
           <div className="p-3.5 rounded-2xl bg-white border border-pink-200/90 shadow-2xs relative">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-xs font-bold text-pink-950 uppercase tracking-wider flex items-center gap-1">
@@ -3201,20 +3238,21 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
 
             <textarea
               rows={3}
+              dir="auto"
               value={gratitude}
               onChange={(e) => onUpdateDayLog(selectedDate, { gratitude: e.target.value })}
               placeholder="1. ♡ Someone special...&#10;2. ♡ A moment of peace...&#10;3. ♡ Something beautiful..."
-              className="w-full p-2.5 text-xs bg-pink-50/20 border border-pink-100 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-pink-300 text-pink-950 resize-none leading-relaxed placeholder:text-pink-300 font-script text-sm"
+              className="w-full p-2.5 text-xs bg-pink-50/20 border border-pink-100 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-pink-300 text-pink-950 resize-none leading-relaxed placeholder:text-pink-300 font-script text-sm text-start"
             />
           </div>
         </div>
 
         {/* ========================================================
             CENTER COLUMN (md:col-span-4):
-            HOURLY SCHEDULE (Tall lined notebook, 7 AM to 10 PM - exactly like Image 2 & 3!)
+            HOURLY SCHEDULE (Tall lined notebook, 6 AM to 12 AM)
            ======================================================== */}
         <div className="md:col-span-4 space-y-3.5">
-          <div className="p-3.5 rounded-2xl bg-white border border-pink-200/90 shadow-2xs h-full flex flex-col">
+          <div className="p-3.5 rounded-2xl bg-white border border-pink-200/90 shadow-2xs flex flex-col">
             <div className="flex items-center justify-between mb-2 pb-1 border-b border-pink-100">
               <h3 className="text-xs font-bold text-pink-950 uppercase tracking-wider flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-pink-500" />
@@ -3264,6 +3302,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                 <div className="flex items-center gap-1.5 pt-0.5">
                   <input
                     type="text"
+                    dir="auto"
                     autoFocus
                     value={newCustomTimeInput}
                     onChange={(e) => setNewCustomTimeInput(e.target.value)}
@@ -3276,7 +3315,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                       }
                     }}
                     placeholder="Type hour, e.g. 8:30 AM..."
-                    className="flex-1 px-2.5 py-1 text-xs bg-white rounded-lg border border-pink-200 focus:outline-none focus:border-pink-400 text-pink-950 shadow-2xs"
+                    className="flex-1 px-2.5 py-1 text-xs bg-white rounded-lg border border-pink-200 focus:outline-none focus:border-pink-400 text-pink-950 shadow-2xs text-start"
                   />
                   <button
                     type="button"
@@ -3290,27 +3329,41 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
               </div>
             )}
 
-            <div className="space-y-1.5 flex-1 overflow-y-auto max-h-[620px] pr-1 lined-paper">
+            <div className="space-y-1 flex-1 pr-1 lined-paper">
               {allScheduleTimes.map((timeStr, index) => {
                 const noteValue = schedule[timeStr] || '';
                 const hasValue = Boolean(noteValue.trim());
                 const isCustomTime = !DEFAULT_SCHEDULE_TIMES.includes(timeStr);
+                const isHebNote = isRtlContent(noteValue);
+
+                const deleteSlotButton = isCustomTime ? (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveCustomTimeSlot(timeStr)}
+                    className="opacity-35 group-hover:opacity-100 p-0.5 text-stone-400 hover:text-rose-500 transition cursor-pointer self-center shrink-0"
+                    title="Remove custom time slot"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                ) : null;
 
                 return (
-                  <div key={timeStr} className="flex items-start gap-2 py-0.5 border-b border-pink-100/50 last:border-b-0 group">
+                  <div key={timeStr} className="flex items-start gap-1.5 py-0.5 border-b border-pink-100/50 last:border-b-0 group">
                     <div className="w-12 pt-0.5 shrink-0 flex items-center justify-between select-none">
-                      <span className={`text-[10px] font-bold font-mono text-left ${isCustomTime ? 'text-pink-600 font-semibold' : 'text-pink-700/80'}`}>
+                      <span className={`text-[10px] font-bold tabular-nums text-left ${isCustomTime ? 'text-pink-600 font-semibold' : 'text-pink-700/80'}`}>
                         {timeStr}
                       </span>
                       {hasValue && (
                         <span className="w-1.5 h-1.5 rounded-full bg-pink-400 shrink-0" title="Scheduled note" />
                       )}
                     </div>
+                    {isHebNote && deleteSlotButton}
                     <textarea
                       ref={(el) => {
                         scheduleInputRefs.current[timeStr] = el;
                       }}
                       rows={1}
+                      dir="auto"
                       value={noteValue}
                       onChange={(e) => {
                         handleScheduleChange(timeStr, e.target.value);
@@ -3318,18 +3371,9 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                       }}
                       onKeyDown={(e) => handleScheduleKeyDown(timeStr, index, e)}
                       placeholder=""
-                      className="flex-1 px-1.5 py-0.5 text-xs bg-transparent hover:bg-pink-50/20 focus:bg-pink-50/40 border-0 border-b border-pink-200/60 focus:border-pink-400 focus:outline-none text-pink-950 placeholder:text-pink-300 resize-none leading-5 transition-colors font-sans whitespace-pre-wrap break-words min-h-[22px] overflow-hidden"
+                      className="flex-1 px-1.5 py-0.5 text-xs bg-transparent hover:bg-pink-50/20 focus:bg-pink-50/40 border-0 border-b border-pink-200/60 focus:border-pink-400 focus:outline-none text-pink-950 placeholder:text-pink-300 resize-none leading-5 transition-colors font-sans whitespace-pre-wrap break-words min-h-[22px] overflow-hidden text-start"
                     />
-                    {isCustomTime && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCustomTimeSlot(timeStr)}
-                        className="opacity-0 group-hover:opacity-100 p-0.5 text-stone-300 hover:text-rose-500 transition cursor-pointer self-center"
-                        title="Remove custom time slot"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
+                    {!isHebNote && deleteSlotButton}
                   </div>
                 );
               })}
@@ -3340,7 +3384,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                 <span>💡</span>
                 <span>Use <kbd className="px-1 py-0.2 bg-pink-50 border border-pink-200 rounded font-mono text-[9px] text-pink-700 font-bold">↓</kbd> / <kbd className="px-1 py-0.2 bg-pink-50 border border-pink-200 rounded font-mono text-[9px] text-pink-700 font-bold">↑</kbd> to move between hours</span>
               </span>
-              <span className="font-mono text-[9px] text-pink-400">
+              <span className="text-[10px] font-medium text-pink-600/80 tabular-nums">
                 {Object.values(schedule).filter((v) => typeof v === 'string' && v.trim()).length}/{allScheduleTimes.length} booked
               </span>
             </div>
@@ -3349,14 +3393,15 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
 
         {/* ========================================================
             RIGHT COLUMN (md:col-span-4):
-            1. WATER TRACKER (8 tumblers with hearts)
-            2. SELF-CARE CHECKLIST (Heart bullets ♡)
-            3. MEALS (Breakfast, Lunch, Dinner, Snacks)
-            4. PERSONAL 🌸 (Discrete flower tracking)
+            1. WATER TRACKER (Top of Right Column for immediate visibility)
+            2. DAILY HABITS & DUOLINGO (Concise, zero text clutter)
+            3. SELF-CARE CHECKLIST (Compact 2-column chips)
+            4. MEALS (Breakfast, Lunch, Dinner, Snacks)
+            5. PERSONAL TRACKER 🌸 (Compact natural height)
            ======================================================== */}
         <div className="md:col-span-4 space-y-3.5">
-          
-          {/* 1. WATER TRACKER (Image 2 style: 8 tumbler cups with hearts) */}
+
+          {/* 1. WATER TRACKER (Top of Right Column) */}
           <div className="p-3.5 rounded-2xl bg-white border border-pink-200/90 shadow-2xs">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-xs font-bold text-pink-950 uppercase tracking-wider flex items-center gap-1">
@@ -3375,7 +3420,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                     key={idx}
                     type="button"
                     onClick={() => handleWaterClick(cupNum)}
-                    className={`h-9 rounded-b-xl rounded-t-sm border transition-all cursor-pointer flex flex-col items-center justify-center select-none ${
+                    className={`h-8 rounded-b-xl rounded-t-sm border transition-all cursor-pointer flex flex-col items-center justify-center select-none ${
                       filled
                         ? 'bg-gradient-to-t from-pink-400 to-pink-300 border-pink-500 text-white shadow-2xs scale-105'
                         : 'bg-pink-50/30 border-pink-200 hover:border-pink-300 text-pink-300'
@@ -3391,9 +3436,9 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
             </div>
           </div>
 
-          {/* 2. DAILY HABITS & DUOLINGO (Dedicated ritual tracker separate from calendar) */}
+          {/* 2. DAILY HABITS & DUOLINGO (Minimal, clean & clutter-free) */}
           <div className="p-3.5 rounded-2xl bg-white border border-pink-200/90 shadow-2xs">
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-1.5">
                 <span className="text-base select-none">🦉</span>
                 <h3 className="text-xs font-bold text-pink-950 uppercase tracking-wider">
@@ -3402,10 +3447,6 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
               </div>
               <span className="text-sm">🎀</span>
             </div>
-
-            <p className="text-[10.5px] text-pink-600/80 mb-2.5 font-script">
-              Daily practice & streaks without cluttering the monthly calendar ♡
-            </p>
 
             <div className="space-y-1.5">
               {effectiveHabits.length === 0 ? (
@@ -3464,10 +3505,11 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                           </select>
                           <input
                             type="text"
+                            dir="auto"
                             value={editingHabitName}
                             onChange={(e) => setEditingHabitName(e.target.value)}
                             placeholder="Habit name..."
-                            className="flex-1 px-2.5 py-1 text-xs bg-white border border-pink-300 rounded-lg text-pink-950 focus:outline-none focus:border-pink-500 shadow-inner"
+                            className="flex-1 px-2.5 py-1 text-xs bg-white border border-pink-300 rounded-lg text-pink-950 focus:outline-none focus:border-pink-500 shadow-inner text-start"
                             autoFocus
                           />
                         </div>
@@ -3621,28 +3663,6 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                           )}
                         </div>
                       </div>
-
-                      {/* Bottom Status Row for Duolingo */}
-                      {isDuolingo && (
-                        <div className="mt-1.5 pt-1.5 border-t border-pink-100/80 flex items-center justify-between text-[10px]">
-                          <span className="flex items-center gap-1 font-medium text-pink-800">
-                            {isCompleted ? (
-                              <>
-                                <span>🎉</span>
-                                <span>Practiced today! Streak kept alive ♡</span>
-                              </>
-                            ) : (
-                              <>
-                                <span>⚡</span>
-                                <span>Daily reminder • Practice languages!</span>
-                              </>
-                            )}
-                          </span>
-                          <span className="text-[9px] text-pink-600/70 font-mono hidden sm:inline">
-                            {isCompleted ? 'Completed ✓' : `Reminder at ${reminderDisplay}`}
-                          </span>
-                        </div>
-                      )}
                     </div>
                   );
                 })
@@ -3650,33 +3670,32 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
             </div>
 
             {/* Add Habit Toggle & Form */}
-            <div className="mt-2.5 pt-2 border-t border-pink-100 flex flex-wrap items-center justify-between gap-1.5 text-xs">
+            <div className="mt-2 pt-1.5 border-t border-pink-100 flex flex-wrap items-center justify-between gap-1.5 text-xs">
               {!isAddingHabit ? (
-                <div className="flex flex-wrap items-center justify-between w-full gap-2">
+                <div className="flex items-center justify-between w-full gap-2">
                   <button
                     type="button"
                     onClick={() => setIsAddingHabit(true)}
                     className="text-[10px] text-pink-700 hover:text-pink-950 font-medium flex items-center gap-1 cursor-pointer transition"
                   >
                     <Plus className="w-3 h-3" />
-                    <span>Add daily habit</span>
+                    <span>Add habit</span>
                   </button>
 
-                  {/* Desktop notification permission button */}
                   {typeof window !== 'undefined' && 'Notification' in window && desktopNotificationPermission !== 'granted' && (
                     <button
                       type="button"
                       onClick={handleRequestDesktopPermission}
-                      className="text-[9.5px] text-pink-700 hover:text-pink-950 bg-pink-50 hover:bg-pink-100 px-2 py-0.5 rounded-full border border-pink-200 shadow-2xs transition flex items-center gap-1 cursor-pointer"
-                      title="Receive pop-up alerts on your desktop computer"
+                      className="text-[9.5px] text-pink-700 hover:text-pink-950 bg-pink-50 hover:bg-pink-100 px-2 py-0.5 rounded-full border border-pink-200 transition flex items-center gap-1 cursor-pointer"
+                      title="Enable desktop alerts"
                     >
                       <Bell className="w-2.5 h-2.5 text-pink-500" />
-                      <span>Enable Desktop Alerts</span>
+                      <span>Alerts</span>
                     </button>
                   )}
                   {desktopNotificationPermission === 'granted' && (
                     <span className="text-[9px] text-emerald-700 flex items-center gap-0.5 font-medium">
-                      <Check className="w-2.5 h-2.5" /> Desktop alerts active
+                      <Bell className="w-2.5 h-2.5" /> On
                     </span>
                   )}
                 </div>
@@ -3699,10 +3718,11 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                     </select>
                     <input
                       type="text"
+                      dir="auto"
                       value={newHabitName}
                       onChange={(e) => setNewHabitName(e.target.value)}
                       placeholder="Habit name (e.g. Reading, Vitamins)..."
-                      className="flex-1 px-2 py-1 text-xs bg-pink-50/30 border border-pink-200 rounded-lg text-pink-950 focus:outline-none focus:border-pink-400"
+                      className="flex-1 px-2 py-1 text-xs bg-pink-50/30 border border-pink-200 rounded-lg text-pink-950 focus:outline-none focus:border-pink-400 text-start"
                       autoFocus
                     />
                   </div>
@@ -3743,7 +3763,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
             </div>
           </div>
 
-          {/* 3. SELF-CARE CHECKLIST (Image 2 style with heart checkboxes ♡) */}
+          {/* 3. SELF-CARE CHECKLIST */}
           <div className="p-3.5 rounded-2xl bg-white border border-pink-200/90 shadow-2xs">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-xs font-bold text-pink-950 uppercase tracking-wider flex items-center gap-1">
@@ -3753,7 +3773,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
               <span className="text-sm">🎀</span>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               {DEFAULT_SELF_CARE.map((item) => {
                 const checked = selfCare.includes(item);
                 return (
@@ -3761,14 +3781,14 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                     key={item}
                     type="button"
                     onClick={() => handleToggleSelfCare(item)}
-                    className={`w-full p-1.5 rounded-xl border text-xs text-left flex items-center justify-between transition cursor-pointer ${
+                    className={`w-full px-2.5 py-1.5 rounded-xl border text-xs text-left flex items-center justify-between transition cursor-pointer ${
                       checked
                         ? 'bg-pink-100/80 border-pink-300 text-pink-950 font-medium'
                         : 'bg-pink-50/20 hover:bg-pink-50 border-pink-100 text-pink-900'
                     }`}
                   >
-                    <span className="text-[11px] truncate">{item}</span>
-                    <span className="text-xs shrink-0 text-pink-500 font-bold ml-1">
+                    <span>{item}</span>
+                    <span className="text-xs shrink-0 text-pink-500 font-bold">
                       {checked ? '♥' : '♡'}
                     </span>
                   </button>
@@ -3777,7 +3797,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
             </div>
           </div>
 
-          {/* 3. MEALS (Image 2 style: Breakfast, Lunch, Dinner, Snacks) */}
+          {/* 4. MEALS (Image 2 style: Breakfast, Lunch, Dinner, Snacks) */}
           <div className="p-3.5 rounded-2xl bg-white border border-pink-200/90 shadow-2xs">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-xs font-bold text-pink-950 uppercase tracking-wider flex items-center gap-1">
@@ -3787,16 +3807,17 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
               <span className="text-sm">🎀</span>
             </div>
 
-            <div className="space-y-1.5 text-xs">
+            <div className="space-y-1 text-xs">
               <div className="flex items-center gap-2 p-1.5 rounded-xl bg-pink-50/30 border border-pink-100">
                 <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                 <span className="w-16 text-[10px] font-bold text-pink-900 uppercase">Breakfast</span>
                 <input
                   type="text"
+                  dir="auto"
                   value={meals.breakfast || ''}
                   onChange={(e) => handleMealChange('breakfast', e.target.value)}
                   placeholder="Morning fuel..."
-                  className="flex-1 bg-transparent focus:outline-none text-pink-950 placeholder:text-pink-300 text-xs"
+                  className="flex-1 bg-transparent focus:outline-none text-pink-950 placeholder:text-pink-300 text-xs text-start"
                 />
               </div>
 
@@ -3805,10 +3826,11 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                 <span className="w-16 text-[10px] font-bold text-pink-900 uppercase">Lunch</span>
                 <input
                   type="text"
+                  dir="auto"
                   value={meals.lunch || ''}
                   onChange={(e) => handleMealChange('lunch', e.target.value)}
                   placeholder="Lunchtime..."
-                  className="flex-1 bg-transparent focus:outline-none text-pink-950 placeholder:text-pink-300 text-xs"
+                  className="flex-1 bg-transparent focus:outline-none text-pink-950 placeholder:text-pink-300 text-xs text-start"
                 />
               </div>
 
@@ -3817,10 +3839,11 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                 <span className="w-16 text-[10px] font-bold text-pink-900 uppercase">Dinner</span>
                 <input
                   type="text"
+                  dir="auto"
                   value={meals.dinner || ''}
                   onChange={(e) => handleMealChange('dinner', e.target.value)}
                   placeholder="Dinner..."
-                  className="flex-1 bg-transparent focus:outline-none text-pink-950 placeholder:text-pink-300 text-xs"
+                  className="flex-1 bg-transparent focus:outline-none text-pink-950 placeholder:text-pink-300 text-xs text-start"
                 />
               </div>
 
@@ -3829,16 +3852,17 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                 <span className="w-16 text-[10px] font-bold text-pink-900 uppercase">Snacks</span>
                 <input
                   type="text"
+                  dir="auto"
                   value={meals.snack || ''}
                   onChange={(e) => handleMealChange('snack', e.target.value)}
                   placeholder="Sweet treat..."
-                  className="flex-1 bg-transparent focus:outline-none text-pink-950 placeholder:text-pink-300 text-xs"
+                  className="flex-1 bg-transparent focus:outline-none text-pink-950 placeholder:text-pink-300 text-xs text-start"
                 />
               </div>
             </div>
           </div>
 
-          {/* 4. PERSONAL TRACKER 🌸 (Image 2 style: Discreet Flower & Did Not Occur Option) */}
+          {/* 5. PERSONAL TRACKER 🌸 (Natural compact height) */}
           {settings.enableCycleTracker && (
             <div className="p-3.5 rounded-2xl bg-white border border-pink-200/90 shadow-2xs">
               <div className="flex items-center justify-between mb-2">
@@ -3902,10 +3926,10 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
       </div>
 
       {/* ========================================================
-          DAILY JOKES, IDIOMS & WITTICISMS (Compact & proportional)
+          DAILY JOKES, IDIOMS & WITTICISMS
          ======================================================== */}
-      <div className="mt-3.5 p-2.5 sm:p-3 rounded-2xl bg-[#fffbfc] border border-amber-200/70 shadow-2xs relative">
-        <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-amber-100/80">
+      <div className="mt-5 p-3.5 sm:p-4 rounded-2xl bg-[#fffbfc] border border-amber-200/70 shadow-2xs relative">
+        <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-amber-100/80">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="text-base select-none">🃏</span>
             <h3 className="text-xs font-serif font-bold text-amber-950 uppercase tracking-wider flex items-center gap-1.5 truncate">
@@ -4111,17 +4135,22 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h3 className="text-xs font-bold text-pink-950 uppercase tracking-wider flex items-center gap-1">
             <Lightbulb className="w-3.5 h-3.5 text-pink-500" />
-            <span>Notes & Daily Story</span>
+            <span>Notes &amp; Daily Story</span>
           </h3>
-          <span className="text-[11px] text-pink-500 font-script">focus • plan • succeed ♡</span>
+          <span className="text-[10.5px] font-medium text-pink-600/90">focus • plan • succeed ♡</span>
         </div>
 
         <textarea
+          ref={notesTextareaRef}
           rows={3}
+          dir="auto"
           value={dailyThoughts}
-          onChange={(e) => onUpdateDayLog(selectedDate, { dailyThoughts: e.target.value })}
+          onChange={(e) => {
+            onUpdateDayLog(selectedDate, { dailyThoughts: e.target.value });
+            autoResizeNotesTextarea(e.target);
+          }}
           placeholder="Jot down today's story, sudden thoughts, highlights, or what you remember..."
-          className="w-full max-w-full box-border p-3 text-xs bg-white/95 rounded-xl border border-pink-200 focus:outline-none focus:ring-1 focus:ring-pink-300 text-pink-950 resize-none leading-relaxed shadow-2xs"
+          className="w-full max-w-full box-border p-3 text-xs bg-white/95 rounded-xl border border-pink-200 focus:outline-none focus:ring-1 focus:ring-pink-300 text-pink-950 resize-none overflow-hidden min-h-[84px] leading-relaxed shadow-2xs transition-[height] duration-150 text-start"
         />
 
         {/* Bottom Quote (from Image 2) */}

@@ -1,20 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
-  Sparkles, 
-  Cookie, 
-  Dices, 
   Heart, 
   Copy, 
   Check, 
-  Plus, 
-  Trash2, 
-  Pencil, 
-  RefreshCw, 
-  X,
-  Share2
+  RefreshCw
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { IdeaEntry, IdeaCategory } from '../types';
+import { IdeaEntry } from '../types';
 
 interface IdeasJournalProps {
   ideas: IdeaEntry[];
@@ -174,6 +166,76 @@ const HISTORICAL_QUOTES: HistoricalQuote[] = [
     avatar: '📖',
     quote: 'You may encounter many defeats, but you must not be defeated.',
   },
+  {
+    id: 'hq-21',
+    author: 'Rabbi Nachman of Breslov',
+    titleOrEra: 'Chassidic Master & Teacher',
+    avatar: '🕯️',
+    quote: 'Know that everything in your life happens through Divine Providence — even the smallest step is guided with love.',
+  },
+  {
+    id: 'hq-22',
+    author: 'King David (Psalms 55:23)',
+    titleOrEra: 'Psalmist & King of Israel',
+    avatar: '👑',
+    quote: 'Cast your burden upon Hashem, and He will sustain you; He will never let the faithful falter.',
+  },
+  {
+    id: 'hq-23',
+    author: 'Rabbi Akiva',
+    titleOrEra: 'Tanna & Sage',
+    avatar: '🌿',
+    quote: 'Everything that the Merciful One does is for the good — even before the blessing is visible to the eye.',
+  },
+  {
+    id: 'hq-24',
+    author: 'Baal Shem Tov',
+    titleOrEra: 'Founder of Chassidut',
+    avatar: '🕊️',
+    quote: 'Where a person’s thoughts are, there is their entire soul — anchor your heart in goodness, joy, and Emunah.',
+  },
+  {
+    id: 'hq-25',
+    author: 'Chovot HaLevavot',
+    titleOrEra: 'Duties of the Heart',
+    avatar: '💎',
+    quote: 'True serenity belongs to the one who trusts whole-heartedly in the Creator’s loving wisdom and timing.',
+  },
+  {
+    id: 'hq-26',
+    author: 'Lubavitcher Rebbe',
+    titleOrEra: 'Jewish Leader & Sage',
+    avatar: '✨',
+    quote: 'A little bit of light dispels a great deal of darkness — never underestimate one quiet act of goodness.',
+  },
+  {
+    id: 'hq-27',
+    author: 'Pirkei Avot',
+    titleOrEra: 'Ethics of the Fathers',
+    avatar: '📜',
+    quote: 'Who is truly rich? The one who rejoices in their portion and recognizes the blessings already in their hands.',
+  },
+  {
+    id: 'hq-28',
+    author: 'Rabbi Nachman of Breslov',
+    titleOrEra: 'Chassidic Master & Teacher',
+    avatar: '🌷',
+    quote: 'If you believe it is possible to break, believe just as strongly that Hashem can mend and renew everything.',
+  },
+  {
+    id: 'hq-29',
+    author: 'Eleanor Roosevelt',
+    titleOrEra: 'Diplomat & Author',
+    avatar: '💎',
+    quote: 'No one can make you feel inferior without your consent — your worth is yours to guard with grace.',
+  },
+  {
+    id: 'hq-30',
+    author: 'Seneca',
+    titleOrEra: 'Stoic Philosopher',
+    avatar: '🏛️',
+    quote: 'Treat yourself with the same quiet respect and patience you so freely offer to the people you love.',
+  },
 ];
 
 interface FortuneCookieItem {
@@ -243,14 +305,228 @@ const FORTUNE_COOKIES: FortuneCookieItem[] = [
     fortune: 'A disciplined morning creates a triumphant day.',
     luckyNumbers: [8, 12, 34, 46],
   },
+  {
+    id: 'fc-13',
+    fortune: 'What is truly meant for your soul will find you with open heavens, good mazal, and a peaceful heart.',
+    luckyNumbers: [7, 18, 26, 39],
+  },
+  {
+    id: 'fc-14',
+    fortune: 'Hashem has a quiet way of turning hidden detours into your sweetest blessings and truest mazal.',
+    luckyNumbers: [3, 18, 36, 54],
+  },
+  {
+    id: 'fc-15',
+    fortune: 'A wave of good mazal and unexpected siyatta d’shmaya is already making its way into your week.',
+    luckyNumbers: [5, 13, 21, 38],
+  },
+  {
+    id: 'fc-16',
+    fortune: 'Your sincere tefillah never returns empty — watch how the right doors open with surprising grace.',
+    luckyNumbers: [4, 10, 18, 28],
+  },
+  {
+    id: 'fc-17',
+    fortune: 'Trust the timing from Above: nothing meant for your blessing can ever arrive a moment too late.',
+    luckyNumbers: [1, 7, 12, 24],
+  },
+  {
+    id: 'fc-18',
+    fortune: 'When one door closes, Hashem is gently guiding your steps toward a brighter mazal and deeper joy.',
+    luckyNumbers: [6, 14, 22, 41],
+  },
+  {
+    id: 'fc-19',
+    fortune: 'Good fortune meets the heart that stays hopeful, grateful, and anchored in pure Emunah.',
+    luckyNumbers: [9, 17, 26, 33],
+  },
+  {
+    id: 'fc-20',
+    fortune: 'A bright turning point in your mazal is closer than it looks — keep walking forward with faith and calm.',
+    luckyNumbers: [2, 18, 29, 43],
+  },
+  {
+    id: 'fc-21',
+    fortune: 'Every quiet effort you make with sincerity draws down blessing, clarity, and unexpected good news.',
+    luckyNumbers: [11, 18, 27, 45],
+  },
+  {
+    id: 'fc-22',
+    fortune: 'Your worth is untouched by yesterday’s rush; Hashem gave you a unique spark nobody else can carry.',
+    luckyNumbers: [8, 15, 23, 37],
+  },
 ];
 
-export const IdeasJournal: React.FC<IdeasJournalProps> = ({
-  ideas,
-  onAddIdea,
-  onUpdateIdea,
-  onDeleteIdea,
-}) => {
+const LIKED_BOOST_STORAGE_KEY = 'liked_boost_ids_v1';
+
+type HeartVibeId = 'emunah' | 'mazal' | 'worth' | 'courage' | 'joy';
+
+interface HeartSparkItem {
+  id: string;
+  vibe: HeartVibeId;
+  title: string;
+  message: string;
+}
+
+const HEART_VIBES: { id: HeartVibeId; emoji: string; label: string }[] = [
+  { id: 'emunah', emoji: '🕊️', label: 'Emunah & Peace' },
+  { id: 'mazal', emoji: '🌟', label: 'Mazal & Blessing' },
+  { id: 'worth', emoji: '🌷', label: 'Self-Worth' },
+  { id: 'courage', emoji: '🔥', label: 'Strength & Focus' },
+  { id: 'joy', emoji: '☀️', label: 'Joy & Gratitude' },
+];
+
+const HEART_MOOD_SPARKS: HeartSparkItem[] = [
+  {
+    id: 'hs-1',
+    vibe: 'emunah',
+    title: 'Held by Hashgachah Pratit',
+    message: 'You do not have to carry tomorrow on today’s shoulders. Hashem sees every quiet detail of your path and arranges your steps with love.',
+  },
+  {
+    id: 'hs-2',
+    vibe: 'emunah',
+    title: 'Bitachon Brings Calm',
+    message: 'When you place your outcome gently in Hashem’s hands, your mind clears and your heart finds room to breathe again.',
+  },
+  {
+    id: 'hs-3',
+    vibe: 'emunah',
+    title: 'Even Hidden Steps Count',
+    message: 'Every tefillah whispered in a busy moment reaches straight to Heaven — nothing sincere is ever lost.',
+  },
+  {
+    id: 'hs-4',
+    vibe: 'mazal',
+    title: 'Open Doors & Good Mazal',
+    message: 'May your week carry unexpected siyatta d’shmaya, gentle surprises, and people who brighten your road with kindness.',
+  },
+  {
+    id: 'hs-5',
+    vibe: 'mazal',
+    title: 'Right Place, Right Time',
+    message: 'What belongs to your berachah cannot miss you — walk calmly, keep your heart hopeful, and watch good mazal unfold.',
+  },
+  {
+    id: 'hs-6',
+    vibe: 'mazal',
+    title: 'Hidden Blessing in Motion',
+    message: 'Sometimes a small delay is simply Hashem lining up an even sweeter timing for your blessing.',
+  },
+  {
+    id: 'hs-7',
+    vibe: 'worth',
+    title: 'Your Unrepeatable Spark',
+    message: 'Hashem placed a light inside your soul that nobody else in the world carries. You do not need perfection to be deeply valuable.',
+  },
+  {
+    id: 'hs-8',
+    vibe: 'worth',
+    title: 'Quiet Dignity',
+    message: 'Your worth is not measured by how much you crossed off a list today — speak to yourself with the tenderness you give a dear friend.',
+  },
+  {
+    id: 'hs-9',
+    vibe: 'worth',
+    title: 'Growing at Your Own Pace',
+    message: 'A flower never competes with the flower next to it; it simply opens when its season arrives.',
+  },
+  {
+    id: 'hs-10',
+    vibe: 'courage',
+    title: 'One Calm Step Forward',
+    message: 'You do not need the entire staircase lit up — take the next honest, steady step and strength will meet you there.',
+  },
+  {
+    id: 'hs-11',
+    vibe: 'courage',
+    title: 'Clear & Steady Mind',
+    message: 'Choose one thing that truly matters right now, let the noise wait outside, and give it ten peaceful minutes.',
+  },
+  {
+    id: 'hs-12',
+    vibe: 'joy',
+    title: 'Notice One Sweet Detail',
+    message: 'Simchah begins when we pause to thank Hashem for one ordinary gift: warm light, good health, a smile, or a quiet cup of tea.',
+  },
+  {
+    id: 'hs-13',
+    vibe: 'joy',
+    title: 'Light Attracts Light',
+    message: 'A grateful heart turns an ordinary Tuesday into a day worth remembering.',
+  },
+  {
+    id: 'hs-14',
+    vibe: 'emunah',
+    title: 'Always Accompanied',
+    message: 'You are never walking blindly through this week — Hashem goes right beside you, smoothing hidden stones before you arrive.',
+  },
+  {
+    id: 'hs-15',
+    vibe: 'mazal',
+    title: 'Sweet Siyatta D’Shmaya',
+    message: 'A quiet door of good mazal can open in a single afternoon and rearrange everything with grace.',
+  },
+  {
+    id: 'hs-16',
+    vibe: 'worth',
+    title: 'Enough Right Now',
+    message: 'Even on low-energy days, your kindness, warmth, and presence matter more than any checklist could ever measure.',
+  },
+  {
+    id: 'hs-17',
+    vibe: 'courage',
+    title: 'Gentle Persistence',
+    message: 'Small steady wins build quiet confidence. Start softly for five minutes — momentum will carry the rest.',
+  },
+  {
+    id: 'hs-18',
+    vibe: 'joy',
+    title: 'Simple Goodness',
+    message: 'Notice what already went right today — one kind word, one calm breath, one moment that made you smile.',
+  },
+];
+
+interface BlessingCardItem {
+  id: string;
+  blessing: string;
+  gentleAction: string;
+}
+
+const DAILY_BLESSING_CARDS: BlessingCardItem[] = [
+  {
+    id: 'bc-1',
+    blessing: 'May Hashem fill your day with settled peace, sweet clarity, and quiet joy in every small moment.',
+    gentleAction: 'Take three unhurried breaths before your next task.',
+  },
+  {
+    id: 'bc-2',
+    blessing: 'May your efforts today be crowned with siyatta d’shmaya, good mazal, and unexpected ease.',
+    gentleAction: 'Pick one simple win you can finish cleanly in 15 minutes.',
+  },
+  {
+    id: 'bc-3',
+    blessing: 'May you feel deeply held, gently guided, and reminded of how worthy and loved you are.',
+    gentleAction: 'Send a warm message or smile to someone you appreciate.',
+  },
+  {
+    id: 'bc-4',
+    blessing: 'May good news, kind words, and calm confidence meet you right where you are standing today.',
+    gentleAction: 'Drink a fresh glass of water and step into natural light for a minute.',
+  },
+  {
+    id: 'bc-5',
+    blessing: 'May every door meant for your highest good open softly, and every worry melt into trust.',
+    gentleAction: 'Write down one small thing you are grateful for right now.',
+  },
+  {
+    id: 'bc-6',
+    blessing: 'May your mind feel light, your heart stay hopeful, and your home overflow with berachah.',
+    gentleAction: 'Allow yourself five guilt-free minutes to pause and reset.',
+  },
+];
+
+export const IdeasJournal: React.FC<IdeasJournalProps> = () => {
   // Fortune Cookie state
   const [cookieState, setCookieState] = useState<'closed' | 'cracking' | 'opened'>('closed');
   const [currentCookieIndex, setCurrentCookieIndex] = useState(() =>
@@ -263,22 +539,51 @@ export const IdeasJournal: React.FC<IdeasJournalProps> = ({
   const [wisdomIndex, setWisdomIndex] = useState(() =>
     Math.floor(Math.random() * HISTORICAL_QUOTES.length)
   );
-  const [isRollingCube, setIsRollingCube] = useState(false);
   const [rollCount, setRollCount] = useState(0);
+
+  // Persistent filled-heart likes directly on cookies & wisdom quotes
+  const [likedBoostIds, setLikedBoostIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(LIKED_BOOST_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LIKED_BOOST_STORAGE_KEY, JSON.stringify(likedBoostIds));
+    } catch {}
+  }, [likedBoostIds]);
 
   // Toast / feedback states
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [savedToastMsg, setSavedToastMsg] = useState<string | null>(null);
 
-  // Custom quote entry
-  const [isAddingQuote, setIsAddingQuote] = useState(false);
-  const [customQuoteText, setCustomQuoteText] = useState('');
-  const [customQuoteAuthor, setCustomQuoteAuthor] = useState('');
-  const [editingIdeaId, setEditingIdeaId] = useState<string | null>(null);
-  const [editingQuoteText, setEditingQuoteText] = useState('');
+  // Station 3: Heart & Emunah Spark state (click-to-draw, pure random across all sparks)
+  const [sparkState, setSparkState] = useState<'ready' | 'drawing' | 'revealed'>('ready');
+  const [activeSparkId, setActiveSparkId] = useState<string>(() => HEART_MOOD_SPARKS[0].id);
+  const [sparksDrawnCount, setSparksDrawnCount] = useState(0);
+
+  // Station 4: Today's Blessing Card state
+  const [blessingState, setBlessingState] = useState<'sealed' | 'revealed'>('sealed');
+  const [blessingIndex, setBlessingIndex] = useState(() =>
+    Math.floor(Math.random() * DAILY_BLESSING_CARDS.length)
+  );
 
   const activeCookie = FORTUNE_COOKIES[currentCookieIndex];
   const activeWisdom = HISTORICAL_QUOTES[wisdomIndex];
+  const activeVibeSpark =
+    HEART_MOOD_SPARKS.find((s) => s.id === activeSparkId) || HEART_MOOD_SPARKS[0];
+  const activeSparkVibeMeta = HEART_VIBES.find((v) => v.id === activeVibeSpark.vibe);
+  const activeBlessing = DAILY_BLESSING_CARDS[blessingIndex];
+
+  const isCookieLiked = likedBoostIds.includes(activeCookie.id);
+  const isWisdomLiked = likedBoostIds.includes(activeWisdom.id);
+  const isVibeLiked = likedBoostIds.includes(activeVibeSpark.id);
+  const isBlessingLiked = likedBoostIds.includes(activeBlessing.id);
 
   // Play audio chime for cookie cracking / cube rolling
   const playChime = (freq1 = 587.33, freq2 = 880) => {
@@ -313,7 +618,7 @@ export const IdeasJournal: React.FC<IdeasJournalProps> = ({
         origin: { y: 0.55 },
         colors: ['#f59e0b', '#fbbf24', '#f43f5e', '#ec4899', '#fbcfe8'],
       });
-    }, 400);
+    }, 420);
   };
 
   const handleCrackAnotherCookie = () => {
@@ -329,7 +634,6 @@ export const IdeasJournal: React.FC<IdeasJournalProps> = ({
   const handleRollWisdomCube = () => {
     if (cubeState === 'rolling') return;
     setCubeState('rolling');
-    setIsRollingCube(true);
     playChime(440, 659.25);
 
     setTimeout(() => {
@@ -339,7 +643,6 @@ export const IdeasJournal: React.FC<IdeasJournalProps> = ({
       }
       setWisdomIndex(next);
       setCubeState('revealed');
-      setIsRollingCube(false);
       setRollCount((prev) => prev + 1);
       confetti({
         particleCount: 35,
@@ -347,7 +650,7 @@ export const IdeasJournal: React.FC<IdeasJournalProps> = ({
         origin: { y: 0.55 },
         colors: ['#a855f7', '#8b5cf6', '#ec4899', '#fbcfe8'],
       });
-    }, 400);
+    }, 440);
   };
 
   const handleRollAnotherCube = () => {
@@ -359,20 +662,11 @@ export const IdeasJournal: React.FC<IdeasJournalProps> = ({
     setCubeState('ready');
   };
 
-  // Save quote to user ideas list
-  const handleSaveToFavorites = (text: string, author: string) => {
-    onAddIdea({
-      date: new Date().toISOString().split('T')[0],
-      title: text,
-      content: author,
-      category: 'Quotes',
-      tags: ['Wisdom', author.replace(/\s+/g, '')],
-      pinned: true,
-      colorTheme: 'amber',
-      sticker: '✨',
-    });
-    setSavedToastMsg(`Saved to your favorite quotes! ♡`);
-    setTimeout(() => setSavedToastMsg(null), 3000);
+  // Toggle filled heart directly on any revealed card
+  const handleToggleLike = (itemId: string) => {
+    setLikedBoostIds((prev) =>
+      prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId]
+    );
   };
 
   const handleCopy = (text: string, id: string) => {
@@ -381,136 +675,155 @@ export const IdeasJournal: React.FC<IdeasJournalProps> = ({
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  // Add Custom Quote
-  const handleCreateCustomQuote = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customQuoteText.trim()) return;
+  // Draw random Heart & Emunah Spark across all topics
+  const handleDrawHeartSpark = () => {
+    if (sparkState === 'drawing') return;
+    setSparkState('drawing');
+    playChime(554.37, 830.61);
 
-    onAddIdea({
-      date: new Date().toISOString().split('T')[0],
-      title: customQuoteText.trim(),
-      content: customQuoteAuthor.trim() || 'Personal',
-      category: 'Quotes',
-      tags: ['CustomQuote'],
-      pinned: true,
-      colorTheme: 'rose',
-      sticker: '💖',
-    });
-
-    setCustomQuoteText('');
-    setCustomQuoteAuthor('');
-    setIsAddingQuote(false);
-    setSavedToastMsg(`Added your personal quote! ✨`);
-    setTimeout(() => setSavedToastMsg(null), 3000);
+    setTimeout(() => {
+      const candidates =
+        HEART_MOOD_SPARKS.length > 1
+          ? HEART_MOOD_SPARKS.filter((s) => s.id !== activeSparkId)
+          : HEART_MOOD_SPARKS;
+      const picked = candidates[Math.floor(Math.random() * candidates.length)] || HEART_MOOD_SPARKS[0];
+      setActiveSparkId(picked.id);
+      setSparkState('revealed');
+      setSparksDrawnCount((prev) => prev + 1);
+      confetti({
+        particleCount: 30,
+        spread: 55,
+        origin: { y: 0.72 },
+        colors: ['#ec4899', '#f472b6', '#fb7185', '#fbcfe8'],
+      });
+    }, 380);
   };
 
-  const handleSaveEdit = (ideaId: string) => {
-    if (!editingQuoteText.trim()) return;
-    onUpdateIdea(ideaId, { title: editingQuoteText.trim() });
-    setEditingIdeaId(null);
+  const handleResetHeartSpark = () => {
+    setSparkState('ready');
+  };
+
+  const handleRevealBlessing = () => {
+    playChime(587.33, 987.77);
+    setBlessingState('revealed');
+    confetti({
+      particleCount: 28,
+      spread: 50,
+      origin: { y: 0.75 },
+      colors: ['#f472b6', '#fb7185', '#fbbf24', '#fbcfe8'],
+    });
+  };
+
+  // Return to sealed envelope state (💌) ready for a fresh random blessing
+  const handleDrawAnotherBlessing = () => {
+    let next = Math.floor(Math.random() * DAILY_BLESSING_CARDS.length);
+    if (next === blessingIndex && DAILY_BLESSING_CARDS.length > 1) {
+      next = (next + 1) % DAILY_BLESSING_CARDS.length;
+    }
+    setBlessingIndex(next);
+    setBlessingState('sealed');
   };
 
   return (
-    <div className="space-y-5">
-      
-      {/* ========================================================
-          PAGE HEADER (Full English, Crisp & Elegant)
-         ======================================================== */}
-      <div className="pb-3 border-b border-pink-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-400 via-amber-500 to-rose-400 text-white flex items-center justify-center text-xl shadow-md shadow-amber-200/60 shrink-0">
-            🥠
-          </div>
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-pink-950 font-serif tracking-tight flex items-center gap-2">
-              <span>Daily Boost & Fortune Cookies</span>
-              <span className="text-xs bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-medium border border-amber-200">
-                Wisdom Studio
-              </span>
-            </h2>
-            <p className="text-xs text-pink-700/80 mt-0.5">
-              Crack your fortune cookie and roll timeless wisdom from history's greatest minds ♡
-            </p>
-          </div>
-        </div>
+    <div className="relative max-w-4xl mx-auto rounded-3xl bg-[#fffbfc] p-3 sm:p-7 shadow-xs border border-pink-200/80 animate-in fade-in-50 duration-300">
+      {/* Decorative Ribbon Bows (Matches Daily Planner, Daily Gems & Personal Tracker) */}
+      <div className="absolute -top-3.5 left-6 text-2xl select-none">🎀</div>
+      <div className="absolute -top-3.5 right-6 text-2xl select-none">🎀</div>
 
-        <button
-          type="button"
-          onClick={() => setIsAddingQuote(true)}
-          className="px-3.5 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-semibold shadow-2xs transition cursor-pointer flex items-center gap-1.5 self-start sm:self-auto shrink-0"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Add Custom Quote</span>
-        </button>
+      {/* ========================================================
+          PAGE HEADER (Matches Daily Planner, Daily Gems & Personal Tracker)
+         ======================================================== */}
+      <div className="text-center pb-4 mb-5 border-b border-pink-200/80">
+        <p className="text-xs text-pink-500 font-script tracking-widest uppercase mb-0.5">
+          ✦ THE WISDOM &amp; EMUNAH STUDIO ✦
+        </p>
+        <h1 className="text-3xl sm:text-4xl font-serif font-bold text-pink-950 tracking-tight my-1">
+          DAILY BOOST <span className="font-script text-pink-500 italic font-normal text-4xl sm:text-5xl">&amp; Fortune Cookies</span>
+        </h1>
+        <p className="text-xs text-pink-700/80 max-w-lg mx-auto leading-relaxed">
+          Crack your fortune cookie, roll timeless wisdom, and draw a gentle spark of Emunah &amp; blessing ♡
+        </p>
       </div>
 
-      {savedToastMsg && (
-        <div className="py-1.5 px-4 rounded-xl bg-pink-100 text-pink-900 text-xs font-semibold text-center border border-pink-300 animate-in fade-in">
-          {savedToastMsg}
-        </div>
-      )}
-
       {/* ========================================================
-          TWO INTERACTIVE STATIONS:
-          1. THE CRACK-THE-COOKIE BOX 🥠
-          2. THE WISDOM CUBE 🎲 (Roll Einstein, Churchill, Wilde...)
+          TOP ROW:
+          1. FORTUNE COOKIE 🥠
+          2. WISDOM CUBE 🎲
+          (Uniform min-height prevents layout jumping on click)
          ======================================================== */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-3.5">
         
         {/* STATION 1: FORTUNE COOKIE 🥠 */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-[#fff9eb] via-[#fffdf7] to-[#fff2f5] border-2 border-amber-300/80 shadow-xs flex flex-col justify-between text-center relative">
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-amber-200/60">
-            <span className="text-[10.5px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100/90 px-2.5 py-0.5 rounded-full border border-amber-200 flex items-center gap-1">
+        <div className="p-4 rounded-2xl bg-white border border-pink-200/90 shadow-2xs flex flex-col text-center min-h-[295px]">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-pink-100 shrink-0">
+            <h3 className="text-xs font-bold text-pink-950 uppercase tracking-wider flex items-center gap-1.5">
               <span>🥠</span>
               <span>Fortune Cookie</span>
-            </span>
-            <span className="text-[10px] font-mono text-amber-700">
+            </h3>
+            <span className="text-[10.5px] font-medium text-pink-600 tabular-nums">
               Cracked: {cookiesCrackedCount}
             </span>
           </div>
 
-          <div className="my-auto py-3">
+          <div className="flex-1 flex flex-col items-center justify-center py-2">
             {cookieState === 'closed' && (
               <div 
                 onClick={handleCrackCookie}
-                className="group cursor-pointer inline-block transition transform hover:scale-105 active:scale-95"
+                className="group cursor-pointer inline-flex flex-col items-center transition transform hover:scale-105 active:scale-95"
                 title="Click to crack open the fortune cookie!"
               >
-                <div className="text-6xl select-none filter drop-shadow-md group-hover:rotate-6 transition-all duration-300">
+                <div className="text-6xl select-none filter drop-shadow-sm group-hover:rotate-6 transition-all duration-300">
                   🥠
                 </div>
-                <p className="text-xs font-bold text-amber-950 mt-2 flex items-center justify-center gap-1">
-                  <span>Crack your fortune cookie</span>
-                  <Sparkles className="w-3 h-3 text-amber-500 animate-spin" />
+                <p className="text-xs font-bold text-pink-950 mt-3">
+                  Crack your fortune cookie
                 </p>
-                <p className="text-[11px] text-amber-700/80 mt-0.5 font-script">
-                  Click to reveal today's auspicious fortune
+                <p className="text-[11px] text-pink-700/75 mt-0.5">
+                  Click to reveal today&apos;s auspicious fortune
                 </p>
               </div>
             )}
 
             {cookieState === 'cracking' && (
-              <div className="py-4 space-y-2 animate-pulse">
-                <div className="text-6xl animate-bounce">🥠💥</div>
-                <p className="text-xs font-bold text-amber-900">Cracking your cookie...</p>
+              <div className="flex flex-col items-center justify-center space-y-2.5">
+                <div className="relative w-20 h-16 flex items-center justify-center select-none">
+                  <div className="animate-slip-peek px-2.5 py-1 rounded bg-[#fffef7] border border-pink-200 shadow-xs text-[9px] text-pink-600 font-semibold z-0">
+                    ✦ ✦
+                  </div>
+                  <span
+                    className="absolute inset-0 flex items-center justify-center text-6xl animate-cookie-left z-10"
+                    style={{ clipPath: 'inset(0 50% 0 0)' }}
+                  >
+                    🥠
+                  </span>
+                  <span
+                    className="absolute inset-0 flex items-center justify-center text-6xl animate-cookie-right z-10"
+                    style={{ clipPath: 'inset(0 0 0 50%)' }}
+                  >
+                    🥠
+                  </span>
+                </div>
+                <p className="text-xs font-semibold text-pink-900">Cracking your cookie...</p>
               </div>
             )}
 
             {cookieState === 'opened' && (
-              <div className="space-y-3 animate-in zoom-in-95 duration-300">
-                {/* Clean fortune slip - strictly NO quotes marks */}
-                <div className="p-4 bg-[#fffef7] border-2 border-amber-300 rounded-2xl shadow-md text-left">
-                  <div className="text-[9.5px] text-amber-500 font-mono mb-1">
-                    #FORTUNE-{activeCookie.id}
+              <div className="w-full space-y-3 animate-in zoom-in-95 duration-300">
+                <div className={`p-3.5 bg-[#fffafc] border rounded-xl shadow-2xs text-left transition-colors ${isCookieLiked ? 'border-pink-300 bg-pink-50/40' : 'border-pink-200/80'}`}>
+                  <div className="flex items-center justify-between text-[10px] text-pink-500 font-medium mb-1">
+                    <span>Today&apos;s Fortune</span>
+                    {isCookieLiked && (
+                      <span className="text-pink-500 text-xs leading-none select-none" title="Marked with filled heart">♥</span>
+                    )}
                   </div>
-                  <p className="text-xs sm:text-sm font-semibold text-stone-900 leading-relaxed font-serif">
+                  <p className="text-xs sm:text-sm font-medium text-pink-950 leading-relaxed">
                     {activeCookie.fortune}
                   </p>
-                  <div className="mt-2.5 pt-2 border-t border-amber-200/70 flex items-center justify-between text-[10.5px] text-amber-900">
+                  <div className="mt-2.5 pt-2 border-t border-pink-100 flex items-center justify-between text-[10.5px] text-pink-800">
                     <span className="font-medium">Lucky Numbers:</span>
-                    <div className="flex items-center gap-1 font-mono font-bold">
+                    <div className="flex items-center gap-1 font-semibold tabular-nums">
                       {activeCookie.luckyNumbers.map((num) => (
-                        <span key={num} className="w-5 h-5 rounded-full bg-amber-100 flex items-center justify-center text-[10px] border border-amber-300">
+                        <span key={num} className="w-5 h-5 rounded-full bg-pink-50 flex items-center justify-center text-[10px] border border-pink-200 text-pink-900">
                           {num}
                         </span>
                       ))}
@@ -518,136 +831,148 @@ export const IdeasJournal: React.FC<IdeasJournalProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <button
                     type="button"
                     onClick={handleCrackAnotherCookie}
-                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-2xs transition cursor-pointer flex items-center gap-1"
+                    className="px-3.5 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-semibold text-xs shadow-2xs transition cursor-pointer flex items-center gap-1.5"
                   >
                     <RefreshCw className="w-3 h-3" />
                     <span>Crack Another 🥠</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleSaveToFavorites(activeCookie.fortune, 'Fortune Cookie')}
-                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-pink-50 text-pink-900 border border-pink-200 font-semibold text-xs shadow-2xs transition cursor-pointer flex items-center gap-1"
-                  >
-                    <Heart className="w-3 h-3 text-pink-500" />
-                    <span>Save</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleLike(activeCookie.id)}
+                      className={`p-1.5 px-2.5 rounded-xl border text-xs shadow-2xs transition cursor-pointer flex items-center gap-1 ${
+                        isCookieLiked
+                          ? 'bg-pink-50 border-pink-300 text-pink-600 font-semibold'
+                          : 'bg-white hover:bg-pink-50 border-pink-200 text-pink-500'
+                      }`}
+                      title={isCookieLiked ? 'Remove heart' : 'Mark with filled heart'}
+                      aria-label={isCookieLiked ? 'Remove heart' : 'Mark with filled heart'}
+                    >
+                      <Heart className={`w-3.5 h-3.5 text-pink-500 transition-transform ${isCookieLiked ? 'fill-pink-500 scale-110' : ''}`} />
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(activeCookie.fortune, activeCookie.id)}
-                    className="p-1.5 px-2 rounded-xl bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 text-xs shadow-2xs transition cursor-pointer flex items-center gap-1"
-                    title="Copy fortune"
-                  >
-                    {copiedId === activeCookie.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(activeCookie.fortune, activeCookie.id)}
+                      className="p-1.5 px-2 rounded-xl bg-white hover:bg-pink-50 text-pink-800 border border-pink-200 text-xs shadow-2xs transition cursor-pointer flex items-center gap-1"
+                      title="Copy fortune"
+                    >
+                      {copiedId === activeCookie.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* STATION 2: THE WISDOM CUBE 🎲 (Interactive 3D click-to-roll for Einstein, Churchill, Wilde, Aurelius...) */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-[#f8f6ff] via-[#fffdfd] to-[#fff2f6] border-2 border-purple-200/80 shadow-xs flex flex-col justify-between text-center relative">
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-purple-100">
-            <span className="text-[10.5px] font-bold uppercase tracking-wider text-purple-800 bg-purple-100/80 px-2.5 py-0.5 rounded-full border border-purple-200 flex items-center gap-1">
+        {/* STATION 2: THE WISDOM CUBE 🎲 */}
+        <div className="p-4 rounded-2xl bg-white border border-pink-200/90 shadow-2xs flex flex-col text-center min-h-[295px]">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-pink-100 shrink-0">
+            <h3 className="text-xs font-bold text-pink-950 uppercase tracking-wider flex items-center gap-1.5">
               <span>🎲</span>
               <span>Wisdom Cube</span>
-            </span>
-            <span className="text-[10px] font-mono text-purple-700">
+            </h3>
+            <span className="text-[10.5px] font-medium text-pink-600 tabular-nums">
               {rollCount > 0 ? `Rolled: ${rollCount}` : 'Ready to roll'}
             </span>
           </div>
 
-          <div className="my-auto py-3">
+          <div className="flex-1 flex flex-col items-center justify-center py-2">
             {cubeState === 'ready' && (
               <div 
                 onClick={handleRollWisdomCube}
-                className="group cursor-pointer inline-block transition transform hover:scale-105 active:scale-95"
+                className="group cursor-pointer inline-flex flex-col items-center transition transform hover:scale-105 active:scale-95"
                 title="Click to roll the Wisdom Cube!"
               >
-                <div className="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-pink-500 text-white flex items-center justify-center text-4xl shadow-xl shadow-purple-300/60 group-hover:rotate-12 transition-all duration-300 border-2 border-white/50 select-none">
+                <div className="text-6xl select-none filter drop-shadow-sm group-hover:rotate-12 transition-all duration-300">
                   🎲
                 </div>
-                <p className="text-xs font-bold text-purple-950 mt-2 flex items-center justify-center gap-1">
-                  <span>Roll the Wisdom Cube</span>
-                  <Sparkles className="w-3 h-3 text-purple-500 animate-spin" />
+                <p className="text-xs font-bold text-pink-950 mt-3">
+                  Roll the Wisdom Cube
                 </p>
-                <p className="text-[11px] text-purple-700/80 mt-0.5 font-script">
-                  Click to roll timeless wisdom from Churchill, Einstein, Wilde & more
+                <p className="text-[11px] text-pink-700/75 mt-0.5">
+                  Click for timeless wisdom from sages &amp; thinkers
                 </p>
               </div>
             )}
 
             {cubeState === 'rolling' && (
-              <div className="py-4 space-y-2 animate-pulse">
-                <div className="text-6xl animate-spin">🎲✨</div>
-                <p className="text-xs font-bold text-purple-900">Rolling timeless wisdom...</p>
+              <div className="flex flex-col items-center justify-center space-y-2.5">
+                <div className="text-6xl select-none animate-dice-tumble">
+                  🎲
+                </div>
+                <p className="text-xs font-semibold text-pink-900">Rolling timeless wisdom...</p>
               </div>
             )}
 
             {cubeState === 'revealed' && (
-              <div className="space-y-3 animate-in zoom-in-95 duration-300 text-left">
-                {/* Author pill & Avatar */}
-                <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-purple-100 text-purple-900 flex items-center justify-center text-base border border-purple-200 shadow-2xs">
-                    {activeWisdom.avatar}
-                  </span>
-                  <div>
-                    <h4 className="text-xs font-bold text-stone-900 leading-tight">
-                      {activeWisdom.author}
-                    </h4>
-                    <p className="text-[10px] text-stone-500 font-sans">
-                      {activeWisdom.titleOrEra}
-                    </p>
+              <div className="w-full space-y-3 animate-in zoom-in-95 duration-300 text-left">
+                <div className={`p-3.5 bg-[#fffafc] rounded-xl border shadow-2xs transition-colors ${isWisdomLiked ? 'border-pink-300 bg-pink-50/40' : 'border-pink-200/80'}`}>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-7 h-7 rounded-lg bg-pink-50 text-pink-900 flex items-center justify-center text-sm border border-pink-200 shrink-0">
+                        {activeWisdom.avatar}
+                      </span>
+                      <div className="min-w-0">
+                        <h4 className="text-xs font-bold text-pink-950 leading-tight truncate">
+                          {activeWisdom.author}
+                        </h4>
+                        <p className="text-[10px] text-pink-700/75 truncate">
+                          {activeWisdom.titleOrEra}
+                        </p>
+                      </div>
+                    </div>
+                    {isWisdomLiked && (
+                      <span className="text-pink-500 text-xs leading-none select-none shrink-0" title="Marked with filled heart">♥</span>
+                    )}
                   </div>
-                </div>
 
-                {/* The Historical Quote - strictly NO quotation marks */}
-                <div className="p-4 bg-white rounded-2xl border-2 border-purple-200/80 shadow-md">
-                  <p className="text-xs sm:text-sm font-serif font-bold text-stone-900 leading-relaxed">
+                  <p className="text-xs sm:text-sm font-medium text-pink-950 leading-relaxed">
                     {activeWisdom.quote}
                   </p>
-                  <div className="mt-2 text-right">
-                    <span className="text-[10.5px] font-script text-purple-800 font-bold">
-                      — {activeWisdom.author}
-                    </span>
-                  </div>
                 </div>
 
-                {/* Action buttons */}
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <button
                     type="button"
                     onClick={handleRollAnotherCube}
-                    className="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-2xs transition cursor-pointer flex items-center gap-1.5"
+                    className="px-3.5 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-semibold text-xs shadow-2xs transition cursor-pointer flex items-center gap-1.5"
                     title="Click to roll again"
                   >
-                    <Dices className="w-3.5 h-3.5" />
+                    <RefreshCw className="w-3 h-3" />
                     <span>Roll Again 🎲</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleSaveToFavorites(activeWisdom.quote, activeWisdom.author)}
-                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-pink-50 text-pink-900 border border-pink-200 font-semibold text-xs shadow-2xs transition cursor-pointer flex items-center gap-1"
-                  >
-                    <Heart className="w-3 h-3 text-pink-500" />
-                    <span>Save</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleLike(activeWisdom.id)}
+                      className={`p-1.5 px-2.5 rounded-xl border text-xs shadow-2xs transition cursor-pointer flex items-center gap-1 ${
+                        isWisdomLiked
+                          ? 'bg-pink-50 border-pink-300 text-pink-600 font-semibold'
+                          : 'bg-white hover:bg-pink-50 border-pink-200 text-pink-500'
+                      }`}
+                      title={isWisdomLiked ? 'Remove heart' : 'Mark with filled heart'}
+                      aria-label={isWisdomLiked ? 'Remove heart' : 'Mark with filled heart'}
+                    >
+                      <Heart className={`w-3.5 h-3.5 text-pink-500 transition-transform ${isWisdomLiked ? 'fill-pink-500 scale-110' : ''}`} />
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(`${activeWisdom.quote} — ${activeWisdom.author}`, activeWisdom.id)}
-                    className="p-1.5 px-2 rounded-xl bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 text-xs shadow-2xs transition cursor-pointer flex items-center gap-1"
-                    title="Copy quote"
-                  >
-                    {copiedId === activeWisdom.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(`${activeWisdom.quote} — ${activeWisdom.author}`, activeWisdom.id)}
+                      className="p-1.5 px-2 rounded-xl bg-white hover:bg-pink-50 text-pink-800 border border-pink-200 text-xs shadow-2xs transition cursor-pointer flex items-center gap-1"
+                      title="Copy quote"
+                    >
+                      {copiedId === activeWisdom.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -657,172 +982,207 @@ export const IdeasJournal: React.FC<IdeasJournalProps> = ({
       </div>
 
       {/* ========================================================
-          MY CHERISHED QUOTES & WISDOM (Saved by user or custom added)
+          SECOND ROW:
+          3. HEART & EMUNAH SPARK 💖 (Random mix, no topic selector)
+          4. DAILY BLESSING CARD 💌 (Returns to envelope on New Blessing)
          ======================================================== */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-pink-200/90 shadow-2xs space-y-3">
-        <div className="flex items-center justify-between pb-2 border-b border-pink-100">
-          <div className="flex items-center gap-2">
-            <span className="text-base">💖</span>
-            <h3 className="text-xs sm:text-sm font-bold text-pink-950 font-serif">
-              My Cherished Quotes & Fortunes ({ideas.length})
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+
+        {/* STATION 3: HEART & EMUNAH SPARK 🕊️ */}
+        <div className="p-4 rounded-2xl bg-white border border-pink-200/90 shadow-2xs flex flex-col text-center min-h-[295px]">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-pink-100 shrink-0">
+            <h3 className="text-xs font-bold text-pink-950 uppercase tracking-wider flex items-center gap-1.5">
+              <span>🕊️</span>
+              <span>Heart &amp; Emunah Spark</span>
             </h3>
+            <span className="text-[10.5px] font-medium text-pink-600 tabular-nums">
+              {sparksDrawnCount > 0 ? `Drawn: ${sparksDrawnCount}` : 'Random spark'}
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsAddingQuote(true)}
-            className="text-xs text-pink-700 hover:text-pink-950 font-semibold flex items-center gap-1 cursor-pointer"
-          >
-            <Plus className="w-3 h-3 text-pink-500" />
-            <span>Add Quote</span>
-          </button>
-        </div>
 
-        {/* Add Quote Inline Modal */}
-        {isAddingQuote && (
-          <form onSubmit={handleCreateCustomQuote} className="p-3.5 rounded-2xl bg-pink-50/70 border-2 border-pink-300 space-y-2.5 animate-in fade-in">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-pink-950">Add a memorable quote or personal motto:</span>
-              <button
-                type="button"
-                onClick={() => setIsAddingQuote(false)}
-                className="text-stone-400 hover:text-stone-700 text-xs px-1"
+          <div className="flex-1 flex flex-col items-center justify-center py-2">
+            {sparkState === 'ready' && (
+              <div
+                onClick={handleDrawHeartSpark}
+                className="group cursor-pointer inline-flex flex-col items-center transition transform hover:scale-105 active:scale-95"
+                title="Click to draw a random Heart & Emunah spark!"
               >
-                ✕
-              </button>
-            </div>
+                <div className="text-6xl select-none filter drop-shadow-sm group-hover:scale-110 transition-all duration-300">
+                  💖
+                </div>
+                <p className="text-xs font-bold text-pink-950 mt-3">
+                  Draw a Heart Spark
+                </p>
+                <p className="text-[11px] text-pink-700/75 mt-0.5">
+                  Click for a random spark of Emunah, Mazal &amp; joy
+                </p>
+              </div>
+            )}
 
-            <textarea
-              rows={2}
-              value={customQuoteText}
-              onChange={(e) => setCustomQuoteText(e.target.value)}
-              placeholder="Enter the quote text..."
-              className="w-full p-2 text-xs bg-white rounded-xl border border-pink-300 text-stone-900 focus:outline-none focus:ring-1 focus:ring-pink-500"
-              autoFocus
-              required
-            />
+            {sparkState === 'drawing' && (
+              <div className="flex flex-col items-center justify-center space-y-2.5">
+                <div className="text-6xl select-none animate-heart-flutter">
+                  💖
+                </div>
+                <p className="text-xs font-semibold text-pink-900">Drawing a spark for your heart...</p>
+              </div>
+            )}
 
-            <input
-              type="text"
-              value={customQuoteAuthor}
-              onChange={(e) => setCustomQuoteAuthor(e.target.value)}
-              placeholder="Author (e.g. Albert Einstein, Maya Angelou, Personal)..."
-              className="w-full p-2 text-xs bg-white rounded-xl border border-pink-300 text-stone-900 focus:outline-none focus:ring-1 focus:ring-pink-500"
-            />
-
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setIsAddingQuote(false)}
-                className="px-3 py-1.5 text-xs text-stone-600 hover:bg-pink-100 rounded-xl cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={!customQuoteText.trim()}
-                className="px-4 py-1.5 text-xs font-bold bg-pink-500 hover:bg-pink-600 disabled:opacity-40 text-white rounded-xl shadow-2xs transition cursor-pointer"
-              >
-                Save Quote ✨
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Saved Quotes List */}
-        {ideas.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-            {ideas.map((idea) => {
-              const isEditing = editingIdeaId === idea.id;
-              return (
-                <div
-                  key={idea.id}
-                  className="p-3 rounded-2xl bg-[#fffcfd] border border-pink-200/80 shadow-2xs hover:border-pink-300 transition flex flex-col justify-between group"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-sm select-none">{idea.sticker || '✨'}</span>
-                      <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingIdeaId(idea.id);
-                            setEditingQuoteText(idea.title);
-                          }}
-                          className="p-1 text-stone-400 hover:text-pink-600 rounded cursor-pointer"
-                          title="Edit"
-                        >
-                          <Pencil className="w-2.5 h-2.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteIdea(idea.id)}
-                          className="p-1 text-stone-400 hover:text-rose-500 rounded cursor-pointer"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-2.5 h-2.5" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {isEditing ? (
-                      <div className="space-y-1.5">
-                        <textarea
-                          rows={2}
-                          value={editingQuoteText}
-                          onChange={(e) => setEditingQuoteText(e.target.value)}
-                          className="w-full p-2 text-xs bg-white border border-pink-300 rounded-lg text-stone-900"
-                        />
-                        <div className="flex justify-end gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setEditingIdeaId(null)}
-                            className="px-2 py-0.5 text-[10px] text-stone-600"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSaveEdit(idea.id)}
-                            className="px-2.5 py-0.5 text-[10px] bg-pink-500 text-white rounded-lg font-bold"
-                          >
-                            Save
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-xs font-serif font-bold text-pink-950 leading-relaxed">
-                        {idea.title}
-                      </p>
-                    )}
-
-                    {idea.content && !isEditing && (
-                      <p className="text-[11px] text-pink-800/80 mt-1 italic font-script">
-                        — {idea.content}
-                      </p>
+            {sparkState === 'revealed' && (
+              <div className="w-full space-y-3 animate-in zoom-in-95 duration-300 text-left">
+                <div className={`p-3.5 rounded-xl border bg-[#fffafc] shadow-2xs transition-colors ${isVibeLiked ? 'border-pink-300 bg-pink-50/40' : 'border-pink-200/80'}`}>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="text-[10px] font-semibold text-pink-700 bg-pink-50 px-2 py-0.5 rounded-full border border-pink-200/80 inline-flex items-center gap-1">
+                      <span>{activeSparkVibeMeta?.emoji}</span>
+                      <span>{activeSparkVibeMeta?.label}</span>
+                    </span>
+                    {isVibeLiked && (
+                      <span className="text-pink-500 text-xs leading-none select-none" title="Marked with filled heart">♥</span>
                     )}
                   </div>
+                  <h4 className="text-xs font-bold text-pink-950 mb-1">
+                    {activeVibeSpark.title}
+                  </h4>
+                  <p className="text-xs sm:text-sm text-pink-950/90 leading-relaxed">
+                    {activeVibeSpark.message}
+                  </p>
+                </div>
 
-                  <div className="flex items-center justify-between text-[10px] text-pink-600/70 mt-2.5 pt-1.5 border-t border-pink-100/60">
-                    <span>{idea.date}</span>
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleResetHeartSpark}
+                    className="px-3.5 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-semibold text-xs shadow-2xs transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>New Spark 💖</span>
+                  </button>
+
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => handleCopy(`${idea.title} ${idea.content ? `— ${idea.content}` : ''}`, idea.id)}
-                      className="hover:text-pink-900 flex items-center gap-0.5 cursor-pointer"
+                      onClick={() => handleToggleLike(activeVibeSpark.id)}
+                      className={`p-1.5 px-2.5 rounded-xl border text-xs shadow-2xs transition cursor-pointer flex items-center gap-1 ${
+                        isVibeLiked
+                          ? 'bg-pink-50 border-pink-300 text-pink-600 font-semibold'
+                          : 'bg-white hover:bg-pink-50 border-pink-200 text-pink-500'
+                      }`}
+                      title={isVibeLiked ? 'Remove heart' : 'Mark with filled heart'}
                     >
-                      {copiedId === idea.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                      <Heart className={`w-3.5 h-3.5 text-pink-500 transition-transform ${isVibeLiked ? 'fill-pink-500 scale-110' : ''}`} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(activeVibeSpark.message, activeVibeSpark.id)}
+                      className="p-1.5 px-2 rounded-xl bg-white hover:bg-pink-50 text-pink-800 border border-pink-200 text-xs shadow-2xs transition cursor-pointer flex items-center gap-1"
+                      title="Copy spark"
+                    >
+                      {copiedId === activeVibeSpark.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                     </button>
                   </div>
                 </div>
-              );
-            })}
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="py-6 text-center text-xs text-pink-400 italic bg-pink-50/20 rounded-2xl border border-dashed border-pink-200">
-            No saved quotes yet. Crack a fortune cookie or roll the wisdom cube above to save your favorites! ♡
+        </div>
+
+        {/* STATION 4: DAILY BLESSING CARD 💌 */}
+        <div className="p-4 rounded-2xl bg-white border border-pink-200/90 shadow-2xs flex flex-col text-center min-h-[295px]">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-pink-100 shrink-0">
+            <h3 className="text-xs font-bold text-pink-950 uppercase tracking-wider flex items-center gap-1.5">
+              <span>✨</span>
+              <span>Daily Blessing Card</span>
+            </h3>
+            <span className="text-[10.5px] font-medium text-pink-600">
+              Berachah &amp; intention
+            </span>
           </div>
-        )}
+
+          <div className="flex-1 flex flex-col items-center justify-center py-2">
+            {blessingState === 'sealed' ? (
+              <div
+                onClick={handleRevealBlessing}
+                className="group cursor-pointer inline-flex flex-col items-center transition transform hover:scale-105 active:scale-95"
+                title="Click to open today's blessing card"
+              >
+                <div className="text-6xl select-none filter drop-shadow-sm group-hover:-rotate-6 transition-all duration-300">
+                  💌
+                </div>
+                <p className="text-xs font-bold text-pink-950 mt-3">
+                  Open Today&apos;s Blessing
+                </p>
+                <p className="text-[11px] text-pink-700/75 mt-0.5">
+                  A gentle berachah &amp; one calm intention for your day
+                </p>
+              </div>
+            ) : (
+              <div className="w-full space-y-3 animate-in zoom-in-95 duration-300 text-left">
+                <div className={`p-3.5 rounded-xl border bg-[#fffafc] shadow-2xs transition-colors ${isBlessingLiked ? 'border-pink-300 bg-pink-50/40' : 'border-pink-200/80'}`}>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-pink-600">
+                      Today&apos;s Berachah
+                    </span>
+                    {isBlessingLiked && (
+                      <span className="text-pink-500 text-xs leading-none select-none" title="Marked with filled heart">♥</span>
+                    )}
+                  </div>
+                  <p className="text-xs sm:text-sm font-medium text-pink-950 leading-relaxed">
+                    {activeBlessing.blessing}
+                  </p>
+                  <div className="mt-2 pt-2 border-t border-pink-100 text-[11px] text-pink-800 flex items-start gap-1.5">
+                    <span className="shrink-0">🌸</span>
+                    <span>
+                      <strong className="font-semibold">Gentle step:</strong> {activeBlessing.gentleAction}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleDrawAnotherBlessing}
+                    className="px-3.5 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-semibold text-xs shadow-2xs transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>New Blessing ✨</span>
+                  </button>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleLike(activeBlessing.id)}
+                      className={`p-1.5 px-2.5 rounded-xl border text-xs shadow-2xs transition cursor-pointer flex items-center gap-1 ${
+                        isBlessingLiked
+                          ? 'bg-pink-50 border-pink-300 text-pink-600 font-semibold'
+                          : 'bg-white hover:bg-pink-50 border-pink-200 text-pink-500'
+                      }`}
+                      title={isBlessingLiked ? 'Remove heart' : 'Mark with filled heart'}
+                    >
+                      <Heart className={`w-3.5 h-3.5 text-pink-500 transition-transform ${isBlessingLiked ? 'fill-pink-500 scale-110' : ''}`} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(`${activeBlessing.blessing} (${activeBlessing.gentleAction})`, activeBlessing.id)}
+                      className="p-1.5 px-2 rounded-xl bg-white hover:bg-pink-50 text-pink-800 border border-pink-200 text-xs shadow-2xs transition cursor-pointer flex items-center gap-1"
+                      title="Copy blessing"
+                    >
+                      {copiedId === activeBlessing.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
       </div>
 
+      {/* Bottom Quote Ribbon (Matches Daily Planner & Personal Tracker) */}
+      <div className="text-center mt-5 pt-3 border-t border-pink-100 text-xs font-script text-pink-600 tracking-wide">
+        ♥ Trust the journey — every step is guided with goodness. ♥
+      </div>
     </div>
   );
 };

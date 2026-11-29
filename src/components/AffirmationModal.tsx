@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Sparkles, X, RefreshCw } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { AFFIRMATIONS_COLLECTION } from '../services/affirmations';
@@ -9,13 +9,28 @@ interface AffirmationModalProps {
   initialIndex?: number;
 }
 
-export const AffirmationModal: React.FC<AffirmationModalProps> = ({ isOpen, onClose, initialIndex = 0 }) => {
-  const [index, setIndex] = useState(initialIndex);
+export const AffirmationModal: React.FC<AffirmationModalProps> = ({ isOpen, onClose, initialIndex }) => {
+  const [index, setIndex] = useState(() =>
+    initialIndex !== undefined
+      ? initialIndex
+      : Math.floor(Math.random() * AFFIRMATIONS_COLLECTION.length)
+  );
+
+  useEffect(() => {
+    if (isOpen && initialIndex === undefined) {
+      setIndex(Math.floor(Math.random() * AFFIRMATIONS_COLLECTION.length));
+    }
+  }, [isOpen, initialIndex]);
 
   if (!isOpen) return null;
 
   const handleNext = () => {
-    setIndex((prev) => (prev + 1) % AFFIRMATIONS_COLLECTION.length);
+    setIndex((prev) => {
+      if (AFFIRMATIONS_COLLECTION.length <= 1) return 0;
+      let next = Math.floor(Math.random() * AFFIRMATIONS_COLLECTION.length);
+      if (next === prev) next = (prev + 1) % AFFIRMATIONS_COLLECTION.length;
+      return next;
+    });
     confetti({
       particleCount: 25,
       spread: 45,

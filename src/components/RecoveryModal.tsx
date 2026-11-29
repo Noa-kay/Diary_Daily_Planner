@@ -469,11 +469,12 @@ export const RecoveryModal: React.FC<RecoveryModalProps> = ({
                     Paste data copied from the other URL:
                   </label>
                   <textarea
+                    dir="auto"
                     value={pasteInput}
                     onChange={(e) => setPasteInput(e.target.value)}
                     placeholder="Paste copied planner data here (Ctrl+V)..."
                     rows={3}
-                    className="w-full p-2.5 rounded-xl border border-pink-200 text-xs font-mono bg-white focus:outline-pink-500"
+                    className="w-full p-2.5 rounded-xl border border-pink-200 text-xs font-mono bg-white focus:outline-pink-500 text-start"
                   />
                   <button
                     onClick={handlePasteRestore}

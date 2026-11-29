@@ -198,6 +198,48 @@ export const AFFIRMATIONS_COLLECTION: Affirmation[] = [
     theme: "Playful Heart",
     emoji: "🎈",
   },
+  {
+    id: 'aff-33',
+    quote: "Your soul was crafted with singular intention — nobody else can bring your exact light into the world.",
+    theme: "Self-Worth",
+    emoji: "💎",
+  },
+  {
+    id: 'aff-34',
+    quote: "Real confidence isn't about being perfect; it's knowing your dignity remains intact even on messy days.",
+    theme: "Self-Worth",
+    emoji: "👑",
+  },
+  {
+    id: 'aff-35',
+    quote: "Stop shrinking to fit old doubts. You are worthy of respect, kindness, and genuine joy just as you are.",
+    theme: "Self-Worth",
+    emoji: "🌷",
+  },
+  {
+    id: 'aff-36',
+    quote: "Look how far your resilience has carried you — honor your strength without comparing your path to anyone else's.",
+    theme: "Self-Worth",
+    emoji: "🌟",
+  },
+  {
+    id: 'aff-37',
+    quote: "Hashem never gives you a day without also placing the hidden strength to walk through it inside your heart.",
+    theme: "Emunah & Trust",
+    emoji: "🕯️",
+  },
+  {
+    id: 'aff-38',
+    quote: "When you place your worries in G-d's hands, clarity and calm naturally return to your steps.",
+    theme: "Emunah & Trust",
+    emoji: "🕊️",
+  },
+  {
+    id: 'aff-39',
+    quote: "What is truly meant for your blessing will never be blocked — trust Hashem's timing above all noise.",
+    theme: "Emunah & Good Mazal",
+    emoji: "✨",
+  },
 ];
 
 /**

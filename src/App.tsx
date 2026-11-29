@@ -580,6 +580,7 @@ export default function App() {
                 settings={db.settings}
                 selectedDate={selectedDate}
                 onSelectDay={handleSelectDayAndOpenPage}
+                onHighlightDay={setSelectedDate}
                 onUpdateMonthlyNote={handleUpdateMonthlyNote}
                 onOpenJokesDigest={() => setCurrentView('jokes-digest')}
               />
