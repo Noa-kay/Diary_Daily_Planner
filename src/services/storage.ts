@@ -409,7 +409,8 @@ export function formatEventItem(
     .replace(/\s*@@time:[^\s]+/g, '')
     .trim();
 
-  const parts = [`${icon} ${cleanTitle}`];
+  const cleanIcon = (icon || '✦').trim().replace(/\s+/g, '') || '✦';
+  const parts = [`${cleanIcon} ${cleanTitle}`];
 
   if (eventTime && eventTime.trim()) {
     parts.push(`@@time:${eventTime.trim()}${reminderEnabled === false ? ':silent' : ''}`);
@@ -466,8 +467,11 @@ export function parseEventItem(raw: string): ParsedEventItem {
     working = (working.slice(0, timeMatch.index) + working.slice(timeMatch.index + timeMatch[0].length)).trim();
   }
 
-  // 1. Leading emoji: e.g. "🎂 Maya's Birthday" or "✈️ Flight"
-  const leadingEmojiRegex = /^([\p{Extended_Pictographic}\u200D\uFE0F\u20E3\uD83C\uDFFB-\uD83C\uDFFF]+)\s*/u;
+  // Supports standard emojis, ZWJ sequences, flags, keycaps, and decorative symbols (☀, ❤, ✦, etc.)
+  const emojiCluster = '(?:[0-9#*]\\uFE0F?\\u20E3|[\\u{1F1E6}-\\u{1F1FF}]{2}|[\\p{Extended_Pictographic}\\u2600-\\u27BF\\u200D\\uFE0F\\uD83C\\uDFFB-\\uD83C\\uDFFF])+';
+
+  // 1. Leading emoji: e.g. "🎂 Maya's Birthday", "✈️ Flight", "🇮🇱 Holiday"
+  const leadingEmojiRegex = new RegExp(`^(${emojiCluster})\\s*`, 'u');
   const leadMatch = working.match(leadingEmojiRegex);
   if (leadMatch) {
     const icon = leadMatch[1];
@@ -476,7 +480,7 @@ export function parseEventItem(raw: string): ParsedEventItem {
   }
 
   // 2. Trailing emoji: e.g. "Maya's Birthday 🎂" or "Dentist 14:00 🦷"
-  const trailingEmojiRegex = /\s*([\p{Extended_Pictographic}\u200D\uFE0F\u20E3\uD83C\uDFFB-\uD83C\uDFFF]+)$/u;
+  const trailingEmojiRegex = new RegExp(`\\s*(${emojiCluster})$`, 'u');
   const trailMatch = working.match(trailingEmojiRegex);
   if (trailMatch && trailMatch.index !== undefined) {
     const icon = trailMatch[1];
@@ -847,7 +851,7 @@ export function loadJournalDatabase(): JournalDatabase {
 
     // ensure migrations or missing fields without overwriting user data
     if (!parsed.settings) parsed.settings = defaultSettings;
-    if (!parsed.settings.pinCode || parsed.settings.pinCode === '1234') {
+    if (!parsed.settings.pinCode) {
       parsed.settings.pinCode = '2006';
     }
     if (!parsed.settings.userDisplayName || parsed.settings.userDisplayName === 'יומני המלכותי' || parsed.settings.userDisplayName === 'My Daily Planner') {

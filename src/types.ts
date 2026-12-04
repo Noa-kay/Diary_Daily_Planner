@@ -201,10 +201,13 @@ export interface AppSettings {
   pinCode?: string; // 4 digits, optional
   isPinLocked: boolean;
   autoLockMinutes?: number; // Auto-lock inactivity timeout in minutes (default 20, 0 = disabled)
+  pinRecoveryQuestion?: string; // Custom security question written by user for forgotten PIN
+  pinRecoveryAnswerHash?: string; // SHA-256 hash of normalized security answer
   userDisplayName?: string;
   soundAlertsEnabled?: boolean; // Gentle chime reminder when events/tasks approach
   monthlyNotes?: Record<string, string>; // YYYY-MM -> monthly goals
   savedCustomMoods?: CustomMoodItem[]; // Permanently saved custom mood emojis & labels
+  savedCustomEventIcons?: string[]; // Permanently saved custom emojis for Important Events
 }
 
 export interface JournalDatabase {

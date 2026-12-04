@@ -478,6 +478,7 @@ export default function App() {
         ...prev.settings,
         ...partial,
       },
+      lastUpdated: Date.now(),
     }));
   };
 
@@ -542,6 +543,9 @@ export default function App() {
           <PlannerCover
             isLocked={Boolean(isLocked && db.settings.pinCode)}
             currentPin={db.settings.pinCode || '2006'}
+            recoveryQuestion={db.settings.pinRecoveryQuestion}
+            recoveryAnswerHash={db.settings.pinRecoveryAnswerHash}
+            onResetPin={(newPin) => handleUpdateSettings({ pinCode: newPin, isPinLocked: false })}
             onUnlock={() => {
               handleUnlock();
               setShowCover(false);

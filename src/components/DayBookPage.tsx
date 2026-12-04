@@ -540,9 +540,99 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
   const [newEventTime, setNewEventTime] = useState<string>('');
   const [newEventRemind, setNewEventRemind] = useState<boolean>(true);
   const [isIconPickerOpen, setIsIconPickerOpen] = useState(false);
+  const [customEventIconInput, setCustomEventIconInput] = useState('');
   const [isRecurrencePickerOpen, setIsRecurrencePickerOpen] = useState(false);
   const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
   const [quickChangeIndex, setQuickChangeIndex] = useState<number | null>(null);
+
+  const savedCustomEventIcons = settings?.savedCustomEventIcons || [];
+
+  const handleApplyCustomEventIcon = (
+    rawEmoji: string,
+    onSelect: (emoji: string) => void
+  ) => {
+    const clean = rawEmoji.trim().replace(/\s+/g, '');
+    if (!clean) return;
+    if (
+      onUpdateSettings &&
+      !ALL_EVENT_ICONS.includes(clean) &&
+      !savedCustomEventIcons.includes(clean)
+    ) {
+      onUpdateSettings({
+        savedCustomEventIcons: [...savedCustomEventIcons, clean],
+      });
+    }
+    setCustomEventIconInput('');
+    onSelect(clean);
+  };
+
+  const handleRemoveSavedEventIcon = (emojiToRemove: string) => {
+    if (!onUpdateSettings) return;
+    onUpdateSettings({
+      savedCustomEventIcons: savedCustomEventIcons.filter((e) => e !== emojiToRemove),
+    });
+  };
+
+  const renderCustomEventIconInput = (onSelect: (emoji: string) => void) => (
+    <div className="mb-2 pb-2 border-b border-pink-100 space-y-1.5">
+      <div className="flex items-center gap-1.5">
+        <input
+          type="text"
+          dir="auto"
+          value={customEventIconInput}
+          onChange={(e) => setCustomEventIconInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              e.stopPropagation();
+              handleApplyCustomEventIcon(customEventIconInput, onSelect);
+            }
+          }}
+          placeholder="Add your own emoji 😊"
+          maxLength={16}
+          className="flex-1 min-w-0 px-2 py-1 text-xs text-center bg-pink-50/40 rounded-lg border border-pink-200 focus:outline-none focus:border-pink-400 focus:bg-white text-pink-950 placeholder:text-pink-300"
+        />
+        <button
+          type="button"
+          disabled={!customEventIconInput.trim()}
+          onClick={() => handleApplyCustomEventIcon(customEventIconInput, onSelect)}
+          className="px-2.5 py-1 rounded-lg bg-pink-500 hover:bg-pink-600 disabled:opacity-40 text-white text-[11px] font-semibold transition cursor-pointer shrink-0"
+        >
+          Use
+        </button>
+      </div>
+      {savedCustomEventIcons.length > 0 && (
+        <div>
+          <div className="text-[10px] font-medium text-pink-700/80 mb-1">My Emojis</div>
+          <div className="flex flex-wrap gap-1">
+            {savedCustomEventIcons.map((emoji) => (
+              <div key={emoji} className="relative group/custom">
+                <button
+                  type="button"
+                  onClick={() => onSelect(emoji)}
+                  className="w-7 h-7 flex items-center justify-center rounded-lg text-sm bg-pink-50/70 hover:bg-pink-100 border border-pink-200/70 transition cursor-pointer"
+                  title={`Use ${emoji}`}
+                >
+                  {emoji}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRemoveSavedEventIcon(emoji);
+                  }}
+                  className="hidden group-hover/custom:flex absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 text-white text-[8px] items-center justify-center cursor-pointer shadow-2xs"
+                  title="Remove custom emoji"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 
   // Update default day of week and default end date when selectedDate changes
   useEffect(() => {
@@ -1574,7 +1664,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                       </button>
 
                       {editingPickerOpen && (
-                        <div className="absolute top-full left-0 mt-1.5 z-40 p-2.5 bg-white rounded-2xl shadow-xl border border-pink-200 w-56 max-h-56 overflow-y-auto">
+                        <div className="absolute top-full left-0 mt-1.5 z-40 p-2.5 bg-white rounded-2xl shadow-xl border border-pink-200 w-60 max-h-64 overflow-y-auto">
                           <div className="text-[10px] font-semibold text-pink-900 border-b border-pink-100 pb-1 mb-1.5 flex justify-between items-center">
                             <span>Change Icon</span>
                             <button
@@ -1585,6 +1675,10 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                               ✕
                             </button>
                           </div>
+                          {renderCustomEventIconInput((emoji) => {
+                            setEditingEventIcon(emoji);
+                            setEditingPickerOpen(false);
+                          })}
                           <div className="grid grid-cols-6 gap-1">
                             {ALL_EVENT_ICONS.map((emoji) => (
                               <button
@@ -1887,7 +1981,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                     </button>
 
                     {quickChangeIndex === idx && (
-                      <div className="absolute top-full left-0 mt-1.5 z-40 p-2.5 bg-white rounded-2xl shadow-xl border border-pink-200 w-56 max-h-56 overflow-y-auto">
+                      <div className="absolute top-full left-0 mt-1.5 z-40 p-2.5 bg-white rounded-2xl shadow-xl border border-pink-200 w-60 max-h-64 overflow-y-auto">
                         <div className="text-[10px] font-semibold text-pink-900 border-b border-pink-100 pb-1 mb-1.5 flex justify-between items-center">
                           <span>Change Icon</span>
                           <button
@@ -1898,6 +1992,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                             ✕
                           </button>
                         </div>
+                        {renderCustomEventIconInput((emoji) => handleUpdateEventIcon(item, emoji))}
                         <div className="grid grid-cols-6 gap-1">
                           {ALL_EVENT_ICONS.map((emoji) => (
                             <button
@@ -2066,7 +2161,7 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
 
               {/* Full Categorized Icon Picker Popover */}
               {isIconPickerOpen && (
-                <div className="absolute top-full left-0 mt-1.5 z-40 p-3 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-pink-200 w-72 max-h-72 overflow-y-auto space-y-2.5">
+                <div className="absolute top-full left-0 mt-1.5 z-40 p-3 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-pink-200 w-72 max-h-80 overflow-y-auto space-y-2.5">
                   <div className="text-[11px] font-semibold text-pink-900 border-b border-pink-100 pb-1.5 flex justify-between items-center">
                     <span>Select Event Icon</span>
                     <button
@@ -2077,6 +2172,10 @@ export const DayBookPage: React.FC<DayBookPageProps> = ({
                       ✕
                     </button>
                   </div>
+                  {renderCustomEventIconInput((emoji) => {
+                    setSelectedEventIcon(emoji);
+                    setIsIconPickerOpen(false);
+                  })}
                   {EVENT_ICON_CATEGORIES.map((cat) => (
                     <div key={cat.name}>
                       <div className="text-[10px] font-medium text-pink-700/80 mb-1">{cat.name}</div>

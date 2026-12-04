@@ -14,12 +14,16 @@ import {
   Monitor, 
   Check, 
   FileCode,
-  Volume2
+  Volume2,
+  KeyRound,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { AppTheme, AppSettings, JournalDatabase } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
 import { exportToJsonFile, exportStandaloneHtmlFile, importFromJsonFile } from '../services/storage';
 import { GoogleCalendarSyncCard } from './GoogleCalendarSyncCard';
+import { hashRecoveryAnswer } from '../services/pinRecovery';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -60,24 +64,63 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const [pinValue, setPinValue] = useState(settings.pinCode || '2006');
   const [pinSaved, setPinSaved] = useState(false);
+  const [recoveryQuestion, setRecoveryQuestion] = useState(settings.pinRecoveryQuestion || '');
+  const [recoveryAnswer, setRecoveryAnswer] = useState('');
+  const [showRecoveryAnswer, setShowRecoveryAnswer] = useState(false);
   const [isExportingHtml, setIsExportingHtml] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    if (!isOpen) return;
+    setPinValue(settings.pinCode || '2006');
+    setPinSaved(false);
+    setRecoveryQuestion(settings.pinRecoveryQuestion || '');
+    setRecoveryAnswer('');
+  }, [isOpen, settings.pinCode, settings.pinRecoveryQuestion]);
+
   if (!isOpen) return null;
 
-  const handleSavePin = () => {
+  const showTempStatus = (msg: string, duration = 3000) => {
+    setStatusMsg(msg);
+    setTimeout(() => setStatusMsg(null), duration);
+  };
+
+  const handleSavePinAndQuestion = async () => {
     if (!pinValue || pinValue.length !== 4) {
-      setStatusMsg('PIN must be exactly 4 digits');
-      setTimeout(() => setStatusMsg(null), 3000);
+      showTempStatus('PIN must be exactly 4 digits');
       return;
     }
-    onUpdateSettings({ pinCode: pinValue });
+
+    const trimmedQuestion = recoveryQuestion.trim();
+    const trimmedAnswer = recoveryAnswer.trim();
+
+    if (!trimmedQuestion) {
+      showTempStatus('Please write your own security question to protect PIN recovery');
+      return;
+    }
+
+    const questionChanged = trimmedQuestion !== (settings.pinRecoveryQuestion || '').trim();
+    const needsAnswer = !settings.pinRecoveryAnswerHash || questionChanged;
+
+    if (needsAnswer && !trimmedAnswer) {
+      showTempStatus('Please enter your secret answer');
+      return;
+    }
+
+    const nextSettings: Partial<AppSettings> = {
+      pinCode: pinValue,
+      pinRecoveryQuestion: trimmedQuestion,
+    };
+
+    if (trimmedAnswer) {
+      nextSettings.pinRecoveryAnswerHash = await hashRecoveryAnswer(trimmedAnswer);
+    }
+
+    onUpdateSettings(nextSettings);
+    setRecoveryAnswer('');
     setPinSaved(true);
-    setStatusMsg('PIN code saved! 🌸');
-    setTimeout(() => {
-      setPinSaved(false);
-      setStatusMsg(null);
-    }, 3000);
+    showTempStatus('PIN & security question saved! 🌸');
+    setTimeout(() => setPinSaved(false), 3000);
   };
 
   const handleExportHtml = async () => {
@@ -160,22 +203,71 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-pink-100">
-              <span className="text-xs text-stone-700 font-medium">4-Digit PIN:</span>
-              <div className="flex items-center gap-1.5">
+            <div className="bg-white p-3 rounded-xl border border-pink-100 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-stone-700 font-medium">4-Digit PIN:</span>
                 <input
                   type="text"
+                  inputMode="numeric"
                   maxLength={4}
                   value={pinValue}
                   onChange={(e) => setPinValue(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  className="w-20 p-1.5 text-center text-sm font-bold font-mono tracking-widest rounded-lg border border-pink-200 focus:outline-pink-500 bg-pink-50/20"
+                  className="w-24 p-1.5 text-center text-sm font-bold tracking-widest rounded-lg border border-pink-200 focus:outline-pink-500 bg-pink-50/20 tabular-nums"
                   placeholder="2006"
                 />
+              </div>
+
+              <div className="pt-2 border-t border-pink-100/80 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-pink-950 flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-pink-500" />
+                    <span>Security Question (for forgotten PIN)</span>
+                  </span>
+                  {settings.pinRecoveryAnswerHash && (
+                    <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                      Ready ✓
+                    </span>
+                  )}
+                </div>
+
+                <input
+                  type="text"
+                  dir="auto"
+                  value={recoveryQuestion}
+                  onChange={(e) => setRecoveryQuestion(e.target.value)}
+                  placeholder="Write your own question (only you know the answer)..."
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-pink-200 focus:outline-pink-500 bg-pink-50/15"
+                />
+
+                <div className="relative">
+                  <input
+                    type={showRecoveryAnswer ? 'text' : 'password'}
+                    dir="auto"
+                    value={recoveryAnswer}
+                    onChange={(e) => setRecoveryAnswer(e.target.value)}
+                    placeholder={
+                      settings.pinRecoveryAnswerHash
+                        ? 'Answer saved ✓ (leave blank to keep, or type new)'
+                        : 'Your secret answer...'
+                    }
+                    className="w-full px-2.5 py-1.5 pr-8 text-xs rounded-lg border border-pink-200 focus:outline-pink-500 bg-pink-50/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRecoveryAnswer((v) => !v)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-pink-600 cursor-pointer"
+                    aria-label="Toggle answer visibility"
+                  >
+                    {showRecoveryAnswer ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+
                 <button
-                  onClick={handleSavePin}
-                  className="px-3 py-1.5 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-xs font-bold transition cursor-pointer"
+                  type="button"
+                  onClick={handleSavePinAndQuestion}
+                  className="w-full py-2 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-xs font-bold transition cursor-pointer shadow-2xs"
                 >
-                  {pinSaved ? 'Saved ✓' : 'Save'}
+                  {pinSaved ? 'Saved ✓' : 'Save PIN & Security Question'}
                 </button>
               </div>
             </div>

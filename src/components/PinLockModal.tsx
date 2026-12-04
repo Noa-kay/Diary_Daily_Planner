@@ -23,7 +23,7 @@ export const PinLockScreen: React.FC<{
       setPinInput(next);
       setError(false);
       if (next.length === 4) {
-        if (next === currentPin || next === '2006' || next === '1234') {
+        if (next === currentPin) {
           setTimeout(() => onUnlock(), 150);
         } else {
           setError(true);
@@ -45,15 +45,9 @@ export const PinLockScreen: React.FC<{
           <Lock className="w-8 h-8" />
         </div>
         <h2 className="text-xl font-bold mb-1">היומן נעול</h2>
-        <p className="text-xs text-stone-400 mb-1">
-          הקישי את קוד ה-PIN בן 4 הספרות (הקוד: 2006)
+        <p className="text-xs text-stone-400 mb-6">
+          הקישי את קוד ה-PIN בן 4 הספרות
         </p>
-        <button
-          onClick={onUnlock}
-          className="text-xs text-pink-400 hover:text-pink-300 underline mb-4 cursor-pointer"
-        >
-          פתיחה ישירה ללא קוד 🔓
-        </button>
 
         {/* 4 dots */}
         <div className="flex justify-center gap-4 mb-8">
